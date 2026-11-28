@@ -236,7 +236,7 @@ export function ItineraryPortal({ locale = "en" }: { locale?: Locale }) {
     }
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     const normalized = codeInput.trim().toUpperCase();
     if (normalized === DEMO_CODE) {
