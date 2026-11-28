@@ -42,99 +42,6 @@ interface DestinationEntry {
 export const DESTINATIONS: DestinationEntry[] = [
   {
     id: 1,
-    slug: "bali",
-    rating: "4.9",
-    media: {
-      bgImage:
-        "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1920&q=80",
-      cardImage:
-        "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80",
-    },
-    copy: {
-      en: {
-        tag: "INDONESIA",
-        title: "BALI ARCHIPELAGO",
-        description:
-          "Emerald rice terraces, sacred cliffside temples, and tranquil volcanic shores curated for travelers seeking culture, surf, and quiet luxury.",
-        ctaText: "QUOTE THIS TRIP",
-        duration: "8–12 days · Custom",
-        styleLabel: "Culture & Quiet Luxury",
-      },
-      es: {
-        tag: "INDONESIA",
-        title: "ARCHIPIÉLAGO DE BALI",
-        description:
-          "Terrazas de arroz esmeralda, templos sagrados sobre acantilados y costas volcánicas curadas para quienes buscan cultura, surf y lujo silencioso.",
-        ctaText: "COTIZAR ESTE VIAJE",
-        duration: "8–12 días · A medida",
-        styleLabel: "Cultura y Lujo Silencioso",
-      },
-    },
-  },
-  {
-    id: 2,
-    slug: "machu-picchu",
-    rating: "4.8",
-    media: {
-      bgImage:
-        "https://images.unsplash.com/photo-1526392060635-9d6019884377?auto=format&fit=crop&w=1920&q=80",
-      cardImage:
-        "https://images.unsplash.com/photo-1526392060635-9d6019884377?auto=format&fit=crop&w=600&q=80",
-    },
-    copy: {
-      en: {
-        tag: "PERU",
-        title: "MACHU PICCHU",
-        description:
-          "Ancient Inca stonework high above the Sacred Valley, surrounded by cloud-forest ridges and timeless Andean mountain trails.",
-        ctaText: "QUOTE THIS TRIP",
-        duration: "6–9 days · Custom",
-        styleLabel: "Andean Heritage",
-      },
-      es: {
-        tag: "PERÚ",
-        title: "MACHU PICCHU",
-        description:
-          "Arquitectura inca sobre el Valle Sagrado, rodeada de bosques nublados y rutas andinas atemporales.",
-        ctaText: "COTIZAR ESTE VIAJE",
-        duration: "6–9 días · A medida",
-        styleLabel: "Patrimonio Andino",
-      },
-    },
-  },
-  {
-    id: 3,
-    slug: "santorini",
-    rating: "4.9",
-    media: {
-      bgImage:
-        "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=1920&q=80",
-      cardImage:
-        "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=600&q=80",
-    },
-    copy: {
-      en: {
-        tag: "GREECE",
-        title: "SANTORINI CLIFFS",
-        description:
-          "Whitewashed villages perched over the Aegean caldera, golden-hour sea breezes, and sun-drenched coastal retreats.",
-        ctaText: "QUOTE THIS TRIP",
-        duration: "5–8 days · Custom",
-        styleLabel: "Coastal Escape",
-      },
-      es: {
-        tag: "GRECIA",
-        title: "SANTORINI",
-        description:
-          "Pueblos blancos sobre la caldera del Egeo, brisas de atardecer y refugios costeros bañados por el sol.",
-        ctaText: "COTIZAR ESTE VIAJE",
-        duration: "5–8 días · A medida",
-        styleLabel: "Escapada Costera",
-      },
-    },
-  },
-  {
-    id: 4,
     slug: "kyoto",
     rating: "4.7",
     media: {
@@ -165,33 +72,157 @@ export const DESTINATIONS: DestinationEntry[] = [
     },
   },
   {
-    id: 5,
-    slug: "reykjavik",
-    rating: "5.0",
+    id: 2,
+    slug: "tokyo",
+    rating: "4.9",
     media: {
       bgImage:
-        "https://images.unsplash.com/photo-1517411032315-54ef2cb783bb?auto=format&fit=crop&w=1920&q=80",
+        "https://images.unsplash.com/photo-1513407030348-c983a97b98d8?auto=format&fit=crop&w=1920&q=80",
       cardImage:
-        "https://images.unsplash.com/photo-1517411032315-54ef2cb783bb?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1513407030348-c983a97b98d8?auto=format&fit=crop&w=600&q=80",
     },
     copy: {
       en: {
-        tag: "ICELAND",
-        title: "REYKJAVIK AURORA",
+        tag: "JAPAN",
+        title: "TOKYO METROPOLIS",
         description:
-          "Glacial lagoons, black-sand coastlines, and dancing northern lights under crisp subarctic skies.",
+          "Neon-lit alleyways, Michelin-starred dining, quiet neighborhood shrines, and avant-garde design tailored to your pace.",
         ctaText: "QUOTE THIS TRIP",
-        duration: "6–10 days · Custom",
-        styleLabel: "Arctic Expedition",
+        duration: "5–9 days · Custom",
+        styleLabel: "Urban & Culinary",
       },
       es: {
-        tag: "ISLANDIA",
-        title: "AURORAS EN REIKIAVIK",
+        tag: "JAPÓN",
+        title: "TOKIO METRÓPOLI",
         description:
-          "Lagunas glaciares, playas de arena negra y auroras boreales danzando bajo cielos subárticos.",
+          "Callejones de neón, alta gastronomía, santuarios escondidos y diseño contemporáneo adaptados a tu ritmo.",
+        ctaText: "COTIZAR ESTE VIAJE",
+        duration: "5–9 días · A medida",
+        styleLabel: "Urbano y Culinario",
+      },
+    },
+  },
+  {
+    id: 3,
+    slug: "seoul",
+    rating: "4.8",
+    media: {
+      bgImage:
+        "https://images.unsplash.com/photo-1546874177-9e664107314e?auto=format&fit=crop&w=1920&q=80",
+      cardImage:
+        "https://images.unsplash.com/photo-1546874177-9e664107314e?auto=format&fit=crop&w=600&q=80",
+    },
+    copy: {
+      en: {
+        tag: "SOUTH KOREA",
+        title: "SEOUL PALACES",
+        description:
+          "Joseon royal courtyards, hanok tea houses, bustling night markets, and modern skyline districts in vibrant harmony.",
+        ctaText: "QUOTE THIS TRIP",
+        duration: "6–10 days · Custom",
+        styleLabel: "Heritage & Modernity",
+      },
+      es: {
+        tag: "COREA DEL SUR",
+        title: "PALACIOS DE SEÚL",
+        description:
+          "Palacios reales Joseon, casas de té hanok, mercados nocturnos y distritos modernos en perfecta sintonía.",
         ctaText: "COTIZAR ESTE VIAJE",
         duration: "6–10 días · A medida",
-        styleLabel: "Expedición Ártica",
+        styleLabel: "Historia y Vanguardia",
+      },
+    },
+  },
+  {
+    id: 4,
+    slug: "busan",
+    rating: "4.8",
+    media: {
+      bgImage:
+        "https://images.unsplash.com/photo-1583833008338-31a6657917ab?auto=format&fit=crop&w=1920&q=80",
+      cardImage:
+        "https://images.unsplash.com/photo-1583833008338-31a6657917ab?auto=format&fit=crop&w=600&q=80",
+    },
+    copy: {
+      en: {
+        tag: "SOUTH KOREA",
+        title: "BUSAN COAST",
+        description:
+          "Cliffside temples overlooking the East Sea, pastel hillside villages, fresh seafood markets, and golden coastal promenades.",
+        ctaText: "QUOTE THIS TRIP",
+        duration: "4–6 days · Custom",
+        styleLabel: "Coastal & Culture",
+      },
+      es: {
+        tag: "COREA DEL SUR",
+        title: "COSTA DE BUSAN",
+        description:
+          "Templos sobre el mar del Este, aldeas coloridas en la ladera, mercados portuarios y paseos costeros.",
+        ctaText: "COTIZAR ESTE VIAJE",
+        duration: "4–6 días · A medida",
+        styleLabel: "Costa y Cultura",
+      },
+    },
+  },
+  {
+    id: 5,
+    slug: "bali",
+    rating: "4.9",
+    media: {
+      bgImage:
+        "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1920&q=80",
+      cardImage:
+        "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80",
+    },
+    copy: {
+      en: {
+        tag: "INDONESIA",
+        title: "BALI ARCHIPELAGO",
+        description:
+          "Emerald rice terraces, sacred cliffside temples, and tranquil volcanic shores curated for travelers seeking culture, surf, and quiet luxury.",
+        ctaText: "QUOTE THIS TRIP",
+        duration: "8–12 days · Custom",
+        styleLabel: "Culture & Quiet Luxury",
+      },
+      es: {
+        tag: "INDONESIA",
+        title: "ARCHIPIÉLAGO DE BALI",
+        description:
+          "Terrazas de arroz esmeralda, templos sagrados sobre acantilados y costas volcánicas curadas para quienes buscan cultura, surf y lujo silencioso.",
+        ctaText: "COTIZAR ESTE VIAJE",
+        duration: "8–12 días · A medida",
+        styleLabel: "Cultura y Lujo Silencioso",
+      },
+    },
+  },
+  {
+    id: 6,
+    slug: "hokkaido",
+    rating: "4.9",
+    media: {
+      bgImage:
+        "https://images.unsplash.com/photo-1738394620508-55f7b4f79a09?auto=format&fit=crop&w=1920&q=80",
+      cardImage:
+        "https://images.unsplash.com/photo-1738394620508-55f7b4f79a09?auto=format&fit=crop&w=600&q=80",
+    },
+    copy: {
+      en: {
+        tag: "JAPAN",
+        title: "HOKKAIDO WILDERNESS",
+        description:
+          "Powder-snow peaks, volcanic hot springs, flower valleys in summer, and northern seafood crafted into an unhurried escape.",
+        ctaText: "QUOTE THIS TRIP",
+        duration: "6–10 days · Custom",
+        styleLabel: "Nature & Onsen",
+      },
+      es: {
+        tag: "JAPÓN",
+        title: "HOKKAIDO NATURAL",
+        description:
+          "Montañas nevadas, aguas termales volcánicas, valles floridos en verano y gastronomía del norte a tu ritmo.",
+        ctaText: "COTIZAR ESTE VIAJE",
+        duration: "6–10 días · A medida",
+        styleLabel: "Naturaleza y Onsen",
       },
     },
   },
