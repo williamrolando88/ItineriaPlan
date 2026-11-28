@@ -1,0 +1,68 @@
+import { motion, useReducedMotion } from "framer-motion";
+import { Star } from "lucide-react";
+import type { SlideItem } from "../../data/hero";
+import { COPY, type Locale } from "../../i18n/translations";
+
+const EASE_OUT_EXPO = [0.22, 1, 0.36, 1] as const;
+
+interface DestinationCardProps {
+  slide: SlideItem;
+  order: number;
+  indexLabel: string;
+  locale?: Locale;
+  onSelect: () => void;
+}
+
+export function DestinationCard({
+  slide,
+  order,
+  indexLabel,
+  locale = "en",
+  onSelect,
+}: DestinationCardProps) {
+  const reduceMotion = useReducedMotion();
+  const t = COPY[locale].hero;
+
+  return (
+    <motion.div
+      layout={reduceMotion ? false : "position"}
+      initial={reduceMotion ? false : { opacity: 0, x: 40, scale: 0.94 }}
+      animate={{ opacity: 1, x: 0, scale: 1 }}
+      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -40, scale: 0.94 }}
+      whileHover={reduceMotion ? undefined : { y: -4 }}
+      transition={{ duration: reduceMotion ? 0.15 : 0.5, ease: EASE_OUT_EXPO }}
+      className={`group relative h-47.5 w-35.5 shrink-0 overflow-hidden rounded-2xl border border-ink/15 shadow-2xl transition-colors duration-300 hover:border-ink/40 sm:h-55 sm:w-40 md:h-60 md:w-43 lg:h-62 lg:w-40 xl:h-65 xl:w-45 3xl:h-75 3xl:w-50 ${
+        order >= 2 ? "lg:hidden xl:block" : ""
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-label={`${t.previewPrefix} ${slide.title}, ${slide.tag}, ${t.rated} ${slide.rating}`}
+        className="relative block size-full text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-hover"
+      >
+        <img
+          src={slide.cardImage}
+          alt={`${slide.title}, ${slide.tag}`}
+          className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          loading="lazy"
+        />
+        <span className="absolute inset-0 bg-linear-to-t from-surface/80 via-surface/10 to-transparent" />
+
+        <span className="absolute inset-x-4 bottom-4">
+          <span className="mb-1 block text-[9px] font-bold tracking-[0.17em] text-ink/70">
+            {slide.tag}
+          </span>
+          <span className="block text-sm font-extrabold leading-tight text-ink">
+            {slide.title}
+          </span>
+          <span className="mt-2 flex items-center gap-1 text-[10px] font-medium text-ink/90">
+            <Star className="size-3 fill-star text-star" aria-hidden="true" />
+            {slide.rating}
+            <span className="ml-auto text-ink/60">{indexLabel}</span>
+          </span>
+        </span>
+      </button>
+    </motion.div>
+  );
+}
