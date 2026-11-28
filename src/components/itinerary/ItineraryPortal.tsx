@@ -292,7 +292,7 @@ export function ItineraryPortal({ locale = "en" }: { locale?: Locale }) {
             <div className="mt-1 flex flex-wrap items-center gap-3">
               <button
                 type="submit"
-                className="rounded-xl bg-brand px-6 py-3 text-xs font-bold tracking-wide text-ink shadow-lg shadow-brand/25 transition hover:bg-brand-hover"
+                className="rounded-xl bg-brand px-6 py-3 text-xs font-bold tracking-wide text-ink-inverse shadow-lg shadow-brand/25 transition hover:bg-brand-hover"
               >
                 {t.unlockBtn}
               </button>
@@ -446,7 +446,7 @@ export function ItineraryPortal({ locale = "en" }: { locale?: Locale }) {
             <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
               <button
                 type="button"
-                className="flex-1 rounded-xl bg-brand px-4 py-3 text-xs font-bold text-ink transition hover:bg-brand-hover"
+                className="flex-1 rounded-xl bg-brand px-4 py-3 text-xs font-bold text-ink-inverse transition hover:bg-brand-hover"
               >
                 {t.approveBtn}
               </button>

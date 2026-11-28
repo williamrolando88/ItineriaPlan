@@ -178,7 +178,7 @@ export function HeroCarousel({
               className="max-w-[540px] lg:max-w-[480px] xl:max-w-[500px] 3xl:max-w-[540px]"
             >
               <div className="mb-5 flex items-center gap-3">
-                <span className="rounded-md bg-brand px-2.5 py-1 text-[10px] font-bold tracking-[0.14em]">
+                <span className="rounded-md bg-brand px-2.5 py-1 text-[10px] font-bold tracking-[0.14em] text-ink-inverse">
                   {current.tag}
                 </span>
                 <span className="h-px w-10 bg-ink/50" />
@@ -204,7 +204,7 @@ export function HeroCarousel({
               <div className="mt-6">
                 <a
                   href="#quote"
-                  className="inline-flex items-center gap-3 rounded-xl bg-brand px-7 py-3.5 text-xs font-bold tracking-wide text-ink shadow-lg shadow-brand/30 transition hover:bg-brand-hover"
+                  className="inline-flex items-center gap-3 rounded-xl bg-brand px-7 py-3.5 text-xs font-bold tracking-wide text-ink-inverse shadow-lg shadow-brand/30 transition hover:bg-brand-hover"
                 >
                   {current.ctaText}
                   <ArrowRight className="size-4" aria-hidden="true" />

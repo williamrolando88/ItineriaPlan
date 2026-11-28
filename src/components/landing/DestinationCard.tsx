@@ -76,7 +76,7 @@ export function DestinationCard({
         onClick={(e) => onToggleSave(e, slide.id)}
         className={`absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover ${
           isSaved
-            ? "bg-brand text-ink"
+            ? "bg-brand text-ink-inverse"
             : "bg-ink/90 text-ink-inverse hover:bg-ink"
         }`}
       >

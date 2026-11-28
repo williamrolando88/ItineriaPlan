@@ -94,7 +94,7 @@ export function Navbar({ links = NAV_LINKS, locale = "en", isSubpage = false }: 
           </a>
           <a
             href={quoteHref}
-            className="hidden rounded-full bg-brand px-4 py-1.5 text-xs font-bold text-ink transition hover:bg-brand-hover md:inline-block"
+            className="hidden rounded-full bg-brand px-4 py-1.5 text-xs font-bold text-ink-inverse transition hover:bg-brand-hover md:inline-block"
           >
             {t.planTrip}
           </a>
@@ -178,7 +178,7 @@ export function Navbar({ links = NAV_LINKS, locale = "en", isSubpage = false }: 
             <a
               href={quoteHref}
               onClick={() => setMenuOpen(false)}
-              className="mt-1 block w-full rounded-lg bg-brand px-4 py-2 text-center text-sm font-bold text-ink transition hover:bg-brand-hover"
+              className="mt-1 block w-full rounded-lg bg-brand px-4 py-2 text-center text-sm font-bold text-ink-inverse transition hover:bg-brand-hover"
             >
               {t.planTrip}
             </a>
