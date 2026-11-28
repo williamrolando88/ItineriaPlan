@@ -1,37 +1,20 @@
 {
   "name": "itineriaplan",
-  "type": "module",
-  "version": "0.0.1",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "engines": {
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
-    "astro": "astro",
-    "lint": "eslint .",
-    "typecheck": "astro check"
-  },
-  "dependencies": {
-    "@astrojs/react": "^7.1.9",
-    "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.4.13",
-    "framer-motion": "^14.14.0",
-    "lucide-react": "^1.79.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "tailwindcss": "^4.3.5"
-  },
-  "devDependencies": {
-    "@astrojs/check": "^0.9.12",
-    "@eslint/js": "^10.0.1",
-    "@types/react": "^19.3.1",
-    "@types/react-dom": "^19.3.0",
-    "eslint": "^10.16.0",
-    "eslint-plugin-astro": "^3.2.2",
-    "globals": "^17.14.0",
-    "typescript": "^5.9",
-    "typescript-eslint": "^8.74.0"
+    "dev:landing": "bun run --filter landing dev",
+    "build:landing": "bun run --filter landing build",
+    "preview:landing": "bun run --filter landing preview",
+    "lint:landing": "bun run --filter landing lint",
+    "typecheck:landing": "bun run --filter landing typecheck",
+    "lint": "bun run --filter landing lint",
+    "typecheck": "bun run --filter landing typecheck"
   }
 }
