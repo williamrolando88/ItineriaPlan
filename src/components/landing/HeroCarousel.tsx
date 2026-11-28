@@ -126,11 +126,11 @@ export function HeroCarousel({
 
       {/* Vignette overlays */}
       <div
-        className="absolute inset-0 -z-10 bg-linear-to-r from-surface/75 via-surface-elevated/35 to-transparent"
+        className="absolute inset-0 -z-10 bg-linear-to-r from-surface/50 via-surface-elevated/15 to-transparent"
         aria-hidden="true"
       />
       <div
-        className="absolute inset-0 -z-10 bg-linear-to-t from-surface/55 via-transparent to-surface/20"
+        className="absolute inset-0 -z-10 bg-linear-to-t from-surface/35 via-transparent to-surface/10"
         aria-hidden="true"
       />
 
