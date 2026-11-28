@@ -10,8 +10,8 @@ export interface ContactChannel {
 
 export const CONTACT_INFO = {
   email: "hello@itineriaplan.com",
-  whatsapp: "+1 (305) 555-0194",
-  whatsappHref: "https://wa.me/13055550194",
+  whatsapp: "+593 96 322 1335",
+  whatsappHref: "https://wa.me/593963221335",
 } as const;
 
 const CHANNEL_COPY: Record<Locale, ContactChannel[]> = {
