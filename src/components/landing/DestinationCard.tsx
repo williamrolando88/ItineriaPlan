@@ -1,6 +1,5 @@
-import type React from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Bookmark, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import type { SlideItem } from "../../data/hero";
 import { COPY, type Locale } from "../../i18n/translations";
 
@@ -9,21 +8,17 @@ const EASE_OUT_EXPO = [0.22, 1, 0.36, 1] as const;
 interface DestinationCardProps {
   slide: SlideItem;
   order: number;
-  isSaved: boolean;
   indexLabel: string;
   locale?: Locale;
   onSelect: () => void;
-  onToggleSave: (e: React.MouseEvent, id: number) => void;
 }
 
 export function DestinationCard({
   slide,
   order,
-  isSaved,
   indexLabel,
   locale = "en",
   onSelect,
-  onToggleSave,
 }: DestinationCardProps) {
   const reduceMotion = useReducedMotion();
   const t = COPY[locale].hero;
@@ -67,23 +62,6 @@ export function DestinationCard({
             <span className="ml-auto text-ink/60">{indexLabel}</span>
           </span>
         </span>
-      </button>
-
-      <button
-        type="button"
-        aria-label={isSaved ? `${t.removeBookmark} ${slide.title}` : `${t.bookmark} ${slide.title}`}
-        aria-pressed={isSaved}
-        onClick={(e) => onToggleSave(e, slide.id)}
-        className={`absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-hover ${
-          isSaved
-            ? "bg-brand text-ink-inverse"
-            : "bg-ink/90 text-ink-inverse hover:bg-ink"
-        }`}
-      >
-        <Bookmark
-          className={`size-3.5 ${isSaved ? "fill-current" : ""}`}
-          aria-hidden="true"
-        />
       </button>
     </motion.div>
   );

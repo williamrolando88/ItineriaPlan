@@ -1,6 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
-import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_SLIDES, type SlideItem } from "../../data/hero";
 import { COPY, type Locale } from "../../i18n/translations";
@@ -22,7 +21,6 @@ export function HeroCarousel({
   const t = COPY[locale].hero;
   const [index, setIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [savedIds, setSavedIds] = useState<number[]>([]);
   const reduceMotion = useReducedMotion();
 
   const slideCount = slides.length;
@@ -74,13 +72,6 @@ export function HeroCarousel({
     img.src = nextBg;
   }, [slides, safeIndex, slideCount]);
 
-  const toggleSave = (e: React.MouseEvent, id: number) => {
-    e.stopPropagation();
-    setSavedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
-  };
-
   if (slideCount === 0) {
     return (
       <section
@@ -123,16 +114,6 @@ export function HeroCarousel({
           />
         </AnimatePresence>
       </div>
-
-      {/* Vignette overlays */}
-      <div
-        className="absolute inset-0 -z-10 bg-linear-to-r from-surface/50 via-surface-elevated/15 to-transparent"
-        aria-hidden="true"
-      />
-      <div
-        className="absolute inset-0 -z-10 bg-linear-to-t from-surface/35 via-transparent to-surface/10"
-        aria-hidden="true"
-      />
 
       {/* Left Vertical Step Indicator (centered relative to hero section) */}
       <aside
@@ -186,8 +167,12 @@ export function HeroCarousel({
                 duration: reduceMotion ? 0.15 : 0.45,
                 ease: EASE_OUT_EXPO,
               }}
-              className="max-w-135 lg:max-w-120 xl:max-w-125 3xl:max-w-135"
+              className="relative max-w-135 lg:max-w-120 xl:max-w-125 3xl:max-w-135"
             >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-6 -inset-y-5 -z-10 rounded-3xl bg-radial from-surface/90 via-surface/65 to-transparent blur-xl"
+              />
               <div className="mb-5 flex items-center gap-3">
                 <span className="rounded-md bg-brand px-2.5 py-1 text-[10px] font-bold tracking-[0.14em] text-ink-inverse">
                   {current.tag}
@@ -277,11 +262,9 @@ export function HeroCarousel({
                   key={slide.id}
                   slide={slide}
                   order={order}
-                  isSaved={savedIds.includes(slide.id)}
                   indexLabel={pad2(slide.id)}
                   locale={locale}
                   onSelect={() => setIndex(slideIndex)}
-                  onToggleSave={toggleSave}
                 />
               ))}
             </AnimatePresence>
