@@ -36,7 +36,7 @@ export function DestinationCard({
       exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -40, scale: 0.94 }}
       whileHover={reduceMotion ? undefined : { y: -4 }}
       transition={{ duration: reduceMotion ? 0.15 : 0.5, ease: EASE_OUT_EXPO }}
-      className={`group relative h-[190px] w-[142px] shrink-0 overflow-hidden rounded-2xl border border-ink/15 shadow-2xl transition-colors duration-300 hover:border-ink/40 sm:h-[220px] sm:w-[160px] md:h-[240px] md:w-[172px] lg:h-[248px] lg:w-[160px] xl:h-[260px] xl:w-[180px] 3xl:h-[300px] 3xl:w-[200px] ${
+      className={`group relative h-47.5 w-35.5 shrink-0 overflow-hidden rounded-2xl border border-ink/15 shadow-2xl transition-colors duration-300 hover:border-ink/40 sm:h-55 sm:w-40 md:h-60 md:w-43 lg:h-62 lg:w-40 xl:h-65 xl:w-45 3xl:h-75 3xl:w-50 ${
         order >= 2 ? "lg:hidden xl:block" : ""
       }`}
     >
@@ -44,7 +44,7 @@ export function DestinationCard({
         type="button"
         onClick={onSelect}
         aria-label={`${t.previewPrefix} ${slide.title}, ${slide.tag}, ${t.rated} ${slide.rating}`}
-        className="relative block size-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-hover"
+        className="relative block size-full text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-hover"
       >
         <img
           src={slide.cardImage}
@@ -52,7 +52,7 @@ export function DestinationCard({
           className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           loading="lazy"
         />
-        <span className="absolute inset-0 bg-gradient-to-t from-surface/80 via-surface/10 to-transparent" />
+        <span className="absolute inset-0 bg-linear-to-t from-surface/80 via-surface/10 to-transparent" />
 
         <span className="absolute inset-x-4 bottom-4">
           <span className="mb-1 block text-[9px] font-bold tracking-[0.17em] text-ink/70">
@@ -74,7 +74,7 @@ export function DestinationCard({
         aria-label={isSaved ? `${t.removeBookmark} ${slide.title}` : `${t.bookmark} ${slide.title}`}
         aria-pressed={isSaved}
         onClick={(e) => onToggleSave(e, slide.id)}
-        className={`absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover ${
+        className={`absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-hover ${
           isSaved
             ? "bg-brand text-ink-inverse"
             : "bg-ink/90 text-ink-inverse hover:bg-ink"

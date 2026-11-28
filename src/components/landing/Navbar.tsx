@@ -64,7 +64,7 @@ export function Navbar({ links = NAV_LINKS, locale = "en", isSubpage = false }: 
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-gradient-to-b from-surface/80 to-transparent px-6 py-6 md:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-10">
+      <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-linear-to-b from-surface/80 to-transparent px-6 py-6 md:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-10">
         <a
           href={homeHref}
           className="flex items-center gap-2.5 justify-self-start text-sm font-black tracking-[0.2em]"

@@ -279,7 +279,7 @@ export function ItineraryPortal({ locale = "en" }: { locale?: Locale }) {
                   if (error) setError(false);
                 }}
                 placeholder={t.codePlaceholder}
-                className="rounded-xl border border-ink/15 bg-surface px-4 py-3 text-sm uppercase tracking-wider text-ink placeholder:normal-case placeholder:tracking-normal placeholder:text-ink/35 focus:border-brand-hover focus:outline-none"
+                className="rounded-xl border border-ink/15 bg-surface px-4 py-3 text-sm uppercase tracking-wider text-ink placeholder:normal-case placeholder:tracking-normal placeholder:text-ink/35 focus:border-brand-hover focus:outline-hidden"
               />
             </label>
 

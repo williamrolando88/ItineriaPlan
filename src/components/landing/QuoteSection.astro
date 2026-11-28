@@ -36,7 +36,7 @@ const slides = getSlides(locale);
 				{t.destinationLabel}
 				<select
 					name="destination"
-					class="rounded-xl border border-ink/15 bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-brand-hover focus:outline-none"
+					class="rounded-xl border border-ink/15 bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-brand-hover focus:outline-hidden"
 				>
 					{slides.map((s) => <option value={s.slug}>{s.title} ({s.tag})</option>)}
 				</select>
@@ -48,7 +48,7 @@ const slides = getSlides(locale);
 					type="text"
 					name="dates"
 					placeholder={t.datesPlaceholder}
-					class="rounded-xl border border-ink/15 bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink/35 focus:border-brand-hover focus:outline-none"
+					class="rounded-xl border border-ink/15 bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink/35 focus:border-brand-hover focus:outline-hidden"
 				/>
 			</label>
 
@@ -59,7 +59,7 @@ const slides = getSlides(locale);
 					name="travelers"
 					min="1"
 					defaultValue="2"
-					class="rounded-xl border border-ink/15 bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-brand-hover focus:outline-none"
+					class="rounded-xl border border-ink/15 bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-brand-hover focus:outline-hidden"
 				/>
 			</label>
 
@@ -67,7 +67,7 @@ const slides = getSlides(locale);
 				{t.tierLabel}
 				<select
 					name="tier"
-					class="rounded-xl border border-ink/15 bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-brand-hover focus:outline-none"
+					class="rounded-xl border border-ink/15 bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-brand-hover focus:outline-hidden"
 				>
 					{t.tiers.map((tier) => <option value={tier.toLowerCase()}>{tier}</option>)}
 				</select>

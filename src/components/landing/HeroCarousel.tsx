@@ -1,7 +1,7 @@
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import type React from "react";
-import { useState, useEffect, useCallback } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowDown } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_SLIDES, type SlideItem } from "../../data/hero";
 import { COPY, type Locale } from "../../i18n/translations";
 import { DestinationCard } from "./DestinationCard";
@@ -77,7 +77,7 @@ export function HeroCarousel({
   const toggleSave = (e: React.MouseEvent, id: number) => {
     e.stopPropagation();
     setSavedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
@@ -110,10 +110,15 @@ export function HeroCarousel({
             alt=""
             fetchPriority="high"
             decoding="async"
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 1.06 }}
+            initial={
+              reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 1.06 }
+            }
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: reduceMotion ? 0.15 : 0.9, ease: "easeInOut" }}
+            transition={{
+              duration: reduceMotion ? 0.15 : 0.9,
+              ease: "easeInOut",
+            }}
             className="absolute inset-0 size-full object-cover"
           />
         </AnimatePresence>
@@ -121,11 +126,11 @@ export function HeroCarousel({
 
       {/* Vignette overlays */}
       <div
-        className="absolute inset-0 -z-10 bg-gradient-to-r from-surface/75 via-surface-elevated/35 to-transparent"
+        className="absolute inset-0 -z-10 bg-linear-to-r from-surface/75 via-surface-elevated/35 to-transparent"
         aria-hidden="true"
       />
       <div
-        className="absolute inset-0 -z-10 bg-gradient-to-t from-surface/55 via-transparent to-surface/20"
+        className="absolute inset-0 -z-10 bg-linear-to-t from-surface/55 via-transparent to-surface/20"
         aria-hidden="true"
       />
 
@@ -135,7 +140,10 @@ export function HeroCarousel({
         aria-label={t.chooseAria}
       >
         <div className="relative flex flex-1 flex-col items-center justify-between">
-          <span className="absolute top-2 bottom-2 w-px bg-ink/25" aria-hidden="true" />
+          <span
+            className="absolute top-2 bottom-2 w-px bg-ink/25"
+            aria-hidden="true"
+          />
           {slides.map((slide, i) => {
             const isActive = i === safeIndex;
             return (
@@ -174,8 +182,11 @@ export function HeroCarousel({
               initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 28 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -24 }}
-              transition={{ duration: reduceMotion ? 0.15 : 0.45, ease: EASE_OUT_EXPO }}
-              className="max-w-[540px] lg:max-w-[480px] xl:max-w-[500px] 3xl:max-w-[540px]"
+              transition={{
+                duration: reduceMotion ? 0.15 : 0.45,
+                ease: EASE_OUT_EXPO,
+              }}
+              className="max-w-135 lg:max-w-120 xl:max-w-125 3xl:max-w-135"
             >
               <div className="mb-5 flex items-center gap-3">
                 <span className="rounded-md bg-brand px-2.5 py-1 text-[10px] font-bold tracking-[0.14em] text-ink-inverse">
@@ -187,7 +198,7 @@ export function HeroCarousel({
                 </span>
               </div>
 
-              <h1 className="max-w-[680px] text-4xl font-black leading-[0.94] tracking-[-0.055em] text-ink sm:text-5xl md:text-6xl lg:text-[64px] xl:text-7xl 3xl:text-[88px]">
+              <h1 className="max-w-170 text-4xl font-black leading-[0.94] tracking-[-0.055em] text-ink sm:text-5xl md:text-6xl lg:text-[64px] xl:text-7xl 3xl:text-[88px]">
                 {current.title}
               </h1>
 
@@ -216,7 +227,7 @@ export function HeroCarousel({
 
         {/* Bottom-Left Social Links */}
         <div
-          className="relative z-10 order-3 flex items-center gap-4 lg:order-none lg:col-start-1 lg:row-start-2 lg:self-end"
+          className="relative z-10 order-3 flex items-center gap-4 lg:order-0 lg:col-start-1 lg:row-start-2 lg:self-end"
           aria-label="Social media"
         >
           <a
@@ -254,12 +265,12 @@ export function HeroCarousel({
 
         {/* Bottom-Right Upcoming Destination Cards + Controls */}
         <section
-          className="relative z-10 w-full lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:w-[336px] lg:shrink-0 lg:self-end xl:w-[580px] 3xl:w-[640px]"
+          className="relative z-10 w-full lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:w-84 lg:shrink-0 lg:self-end xl:w-145 3xl:w-160"
           aria-label={t.upcomingAria}
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
-          <div className="hidden gap-3 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex md:justify-start md:gap-4">
+          <div className="hidden gap-3 overflow-x-auto pb-3 scrollbar-none [&::-webkit-scrollbar]:hidden md:flex md:justify-start md:gap-4">
             <AnimatePresence initial={false} mode="popLayout">
               {upcomingSlides.map(({ slide, slideIndex }, order) => (
                 <DestinationCard
