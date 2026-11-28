@@ -177,7 +177,7 @@ export const DESTINATIONS: DestinationEntry[] = [
     copy: {
       en: {
         tag: "INDONESIA",
-        title: "BALI ARCHIPELAGO",
+        title: "BALI",
         description:
           "Emerald rice terraces, sacred cliffside temples, and tranquil volcanic shores curated for travelers seeking culture, surf, and quiet luxury.",
         ctaText: "QUOTE THIS TRIP",
@@ -186,7 +186,7 @@ export const DESTINATIONS: DestinationEntry[] = [
       },
       es: {
         tag: "INDONESIA",
-        title: "ARCHIPIÉLAGO DE BALI",
+        title: "BALI",
         description:
           "Terrazas de arroz esmeralda, templos sagrados sobre acantilados y costas volcánicas curadas para quienes buscan cultura, surf y lujo silencioso.",
         ctaText: "COTIZAR ESTE VIAJE",

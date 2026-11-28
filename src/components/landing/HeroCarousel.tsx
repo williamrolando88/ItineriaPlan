@@ -167,8 +167,12 @@ export function HeroCarousel({
                 duration: reduceMotion ? 0.15 : 0.45,
                 ease: EASE_OUT_EXPO,
               }}
-              className="max-w-135 rounded-3xl border border-ink/10 bg-surface/80 p-6 backdrop-blur-md sm:p-8 lg:max-w-120 xl:max-w-125 3xl:max-w-135"
+              className="relative max-w-135 lg:max-w-120 xl:max-w-125 3xl:max-w-135"
             >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-4 -inset-y-3 -z-10 rounded-3xl bg-radial from-surface/85 via-surface/55 to-transparent blur-md"
+              />
               <div className="mb-5 flex items-center gap-3">
                 <span className="rounded-md bg-brand px-2.5 py-1 text-[10px] font-bold tracking-[0.14em] text-ink-inverse">
                   {current.tag}
