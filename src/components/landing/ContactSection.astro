@@ -1,4 +1,5 @@
 ---
+import { getContactChannels } from '../../data/contact';
 import { COPY, type Locale } from '../../i18n/translations';
 
 interface Props {
@@ -7,6 +8,7 @@ interface Props {
 
 const { locale = 'en' } = Astro.props;
 const t = COPY[locale].contact;
+const channels = getContactChannels(locale);
 ---
 
 <section
@@ -25,12 +27,23 @@ const t = COPY[locale].contact;
 
 		<div class="mt-10 grid gap-6 md:grid-cols-3">
 			{
-				t.channels.map((ch) => (
+				channels.map((ch) => (
 					<div class="rounded-2xl border border-ink/10 bg-surface-elevated/45 p-6">
 						<span class="text-[10px] font-bold tracking-[0.18em] text-ink/50 uppercase">
 							{ch.label}
 						</span>
-						<p class="mt-2 text-base font-bold text-ink">{ch.value}</p>
+						{ch.href ? (
+							<a
+								href={ch.href}
+								target={ch.href.startsWith('http') ? '_blank' : undefined}
+								rel={ch.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+								class="mt-2 block text-base font-bold text-ink transition hover:text-brand-accent"
+							>
+								{ch.value}
+							</a>
+						) : (
+							<p class="mt-2 text-base font-bold text-ink">{ch.value}</p>
+						)}
 						<p class="mt-1 text-xs text-ink/55">{ch.note}</p>
 					</div>
 				))

@@ -96,7 +96,6 @@ export interface Copy {
     navAria: string;
     tagline: string;
     contactLabel: string;
-    email: string;
     hours: string;
     rights: string;
   };
@@ -104,7 +103,6 @@ export interface Copy {
     eyebrow: string;
     heading: string;
     subtitle: string;
-    channels: Array<{ label: string; value: string; note: string }>;
   };
 }
 
@@ -231,7 +229,6 @@ export const COPY: Record<Locale, Copy> = {
       navAria: "Footer navigation",
       tagline: "Curated journeys and bespoke travel itineraries across the world.",
       contactLabel: "Direct concierge",
-      email: "hello@itineriaplan.com",
       hours: "Mon–Sat · Live quote support",
       rights: "All rights reserved.",
     },
@@ -240,11 +237,6 @@ export const COPY: Record<Locale, Copy> = {
       heading: "Talk with a travel designer",
       subtitle:
         "Prefer WhatsApp, email, or a quick discovery call? Reach us directly to start your custom route.",
-      channels: [
-        { label: "Email", value: "hello@itineriaplan.com", note: "Replies within 24h" },
-        { label: "WhatsApp", value: "+1 (305) 555-0194", note: "Mon–Sat · 9:00–19:00" },
-        { label: "Video call", value: "20-min consultation", note: "By appointment" },
-      ],
     },
   },
   es: {
@@ -369,7 +361,6 @@ export const COPY: Record<Locale, Copy> = {
       navAria: "Navegación del pie de página",
       tagline: "Viajes curados e itinerarios a medida alrededor del mundo.",
       contactLabel: "Asesoría directa",
-      email: "hello@itineriaplan.com",
       hours: "Lun–Sáb · Cotizaciones en vivo",
       rights: "Todos los derechos reservados.",
     },
@@ -378,11 +369,6 @@ export const COPY: Record<Locale, Copy> = {
       heading: "Habla con un diseñador de viajes",
       subtitle:
         "¿Prefieres WhatsApp, correo o una llamada rápida? Escríbenos directo para empezar tu ruta a medida.",
-      channels: [
-        { label: "Correo", value: "hello@itineriaplan.com", note: "Respuesta en menos de 24h" },
-        { label: "WhatsApp", value: "+1 (305) 555-0194", note: "Lun–Sáb · 9:00–19:00" },
-        { label: "Videollamada", value: "Sesión de 20 min", note: "Con cita previa" },
-      ],
     },
   },
 };

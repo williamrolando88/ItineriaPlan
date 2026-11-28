@@ -1,5 +1,6 @@
 ---
 import { BrandIcon } from './BrandIcon';
+import { CONTACT_INFO } from '../../data/contact';
 import { COPY, getNavLinks, type Locale } from '../../i18n/translations';
 
 interface Props {
@@ -44,7 +45,7 @@ const year = new Date().getFullYear();
 	<div class="mt-10 border-t border-ink/10 pt-6">
 		<div class="mx-auto flex max-w-6xl flex-col gap-2 px-6 text-xs text-ink/45 sm:flex-row sm:items-center sm:justify-between md:px-8 lg:px-10">
 			<span>&copy; {year} ItineriaPlan. {t.footer.rights}</span>
-			<span>{t.footer.contactLabel}: {t.footer.email} · {t.footer.hours}</span>
+			<span>{t.footer.contactLabel}: {CONTACT_INFO.email} · {t.footer.hours}</span>
 		</div>
 	</div>
 </footer>
