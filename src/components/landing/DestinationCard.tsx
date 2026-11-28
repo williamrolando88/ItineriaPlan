@@ -52,7 +52,7 @@ export function DestinationCard({
           className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           loading="lazy"
         />
-        <span className="absolute inset-0 bg-gradient-to-t from-surface/95 via-surface/10 to-surface/15" />
+        <span className="absolute inset-0 bg-gradient-to-t from-surface/80 via-surface/10 to-transparent" />
 
         <span className="absolute inset-x-4 bottom-4">
           <span className="mb-1 block text-[9px] font-bold tracking-[0.17em] text-ink/70">
