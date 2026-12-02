@@ -1,0 +1,34 @@
+- navbar
+  - agregar logo
+  - click en el logo debe dar acceso a la pagina desde el inicio
+  - luego de salir de la seccion hero, transformarla en color solido
+
+- hero
+  - mejorar la descripcion, no se ve
+  - quitar iconos de redes sociales, no se ve
+
+- proceso a medida
+  - subtitulo: "Cada itinerario se diseña desde cero según tu gustos" (mejorar)
+  
+- cotizacion a medida
+  - destino con autocompletado con chips
+  - fechas aproximadas con date picker
+  - nivel de experiencia -> estilo de viaje
+  - email de contacto
+  - whatsapp
+  
+- historias de viajeros
+  - colocar estrellas de valoracion en las tarjetas
+  
+- asesoria directa
+  - agregar enlaces a redes sociales
+  - eliminar cuadro de "videollamada"
+  
+- footer
+  - agregar terminos y condiciones
+  - agregar politica de privacidad
+
+- transformar la pagina en multipagina
+  - landing
+  - actividades
+  - preguntas
