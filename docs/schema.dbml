@@ -1,0 +1,117 @@
+Project ItineriaPlan {
+  database_type: 'PostgreSQL'
+  Note: '''
+    Esquema base para planificación de viajes (proyectos, viajeros y propuestas de alojamiento).
+    Valores calculados en consulta/frontend (no almacenados):
+    - Ocupantes (adulto >=18, niño 2-17, bebé <2) = desde travelers.birth_date (preferible respecto a projects.start_date)
+    - nights = check_out - check_in
+    - nightly_amount = total_amount / nights
+    - Consolidado de presupuesto = MIN(total_amount) y MAX(total_amount) por stage_id usando lodging_options.name
+  '''
+}
+
+Enum project_status {
+  draft
+  active
+  approved
+  archived
+}
+
+Enum document_type {
+  id_card
+  passport
+}
+
+Enum platform_type {
+  AIRBNB
+  EXPEDIA_TAAP
+  AZABACHE
+  BOOKING
+  OTHER
+}
+
+Enum refundable_policy {
+  yes
+  no
+  partial
+}
+
+Table projects {
+  id uuid [pk]
+  name varchar [not null, note: 'Nombre del viaje/proyecto, ej: Europa 2027']
+  status project_status [not null, default: 'draft']
+  start_date date [not null]
+  end_date date [not null]
+  proposal_public_code varchar [unique, note: 'Código público para propuesta de alojamiento, ej: ITN-4829']
+  created_at timestamptz [not null, default: `now()`]
+
+  Note: 'Regla en migración PostgreSQL: CHECK (end_date > start_date)'
+}
+
+Table travelers {
+  id uuid [pk]
+  project_id uuid [not null]
+  first_name varchar [not null, note: 'Primer nombre *']
+  middle_name varchar [note: 'Segundo nombre']
+  paternal_surname varchar [not null, note: 'Apellido paterno *']
+  maternal_surname varchar [note: 'Apellido materno']
+  birth_date date [not null, note: 'Fecha de nacimiento * (>=18 adulto, 2-17 niño, <2 bebé)']
+  document_type document_type [note: 'Cédula de identidad o Pasaporte (opcional en libre tránsito)']
+  document_number varchar [note: 'Número de documento (PII sensible, no exponer en portal público)']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (project_id, document_type, document_number) [unique]
+  }
+}
+
+Table proposals {
+  id uuid [pk]
+  project_id uuid [not null]
+  rooms_count int [not null]
+  notes jsonb [note: 'Arreglo de strings para viñetas al pie del documento']
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table stages {
+  id uuid [pk]
+  proposal_id uuid [not null]
+  city varchar [not null, note: 'Ingresada por el usuario al crear la etapa, ej: Madrid, Roma']
+  check_in date [not null, note: 'Orden natural por defecto (ORDER BY check_in)']
+  check_out date [not null]
+
+  indexes {
+    (proposal_id, check_in) [unique]
+  }
+
+  Note: '''
+    Reglas en migración PostgreSQL:
+    1. CHECK (check_out > check_in) — mínimo 1 noche por etapa.
+    2. UNIQUE (proposal_id, check_in) — no puede haber dos etapas con el mismo check_in en una propuesta.
+  '''
+}
+
+Table lodging_options {
+  id uuid [pk]
+  stage_id uuid [not null]
+  platform platform_type [not null]
+  name varchar [not null]
+  location_reference varchar [note: 'Dirección, barrio o sector de referencia, ej: Puerta del Sol, Fontana di Trevi']
+  rating numeric(4,2) [note: 'Escala estandarizada de 1 a 10 (Airbnb x2 al capturar)']
+  description text [not null]
+  source_url text [not null, note: 'URL canónica de la propiedad/cotización (no búsquedas /s/)']
+  images jsonb [not null, note: 'Array ordenado de 1 a 4 URLs/rutas de fotos limpias']
+  refundable refundable_policy [not null]
+  breakfast_included boolean [not null, default: false]
+  total_amount numeric(10,2) [not null]
+  total_currency char(3) [not null, default: 'USD']
+  taxes_included boolean [not null, default: true]
+  local_tax_amount numeric(10,2) [note: 'Impuesto local pagadero en destino']
+  local_tax_currency char(3) [note: 'Moneda del impuesto local, ej: EUR']
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Ref: travelers.project_id > projects.id [delete: cascade]
+Ref: proposals.project_id > projects.id [delete: cascade]
+Ref: stages.proposal_id > proposals.id [delete: cascade]
+Ref: lodging_options.stage_id > stages.id [delete: cascade]
