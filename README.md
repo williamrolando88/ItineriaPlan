@@ -1,43 +1,46 @@
-# Astro Starter Kit: Minimal
+# ItineriaPlan
+
+Monorepo for **ItineriaPlan**, a bespoke travel itinerary planning platform (marketing site, client itinerary portal, internal studio, API, and Chrome clipper extension).
+
+> Currently in **Phase 1**: `apps/landing` is active; remaining workspaces contain `.gitkeep` placeholders (see `plans/00-master-plan.md`).
+
+## Prerequisites
+
+- [Bun](https://bun.sh/) (`>= 1.4`)
+- [Node.js](https://nodejs.org/) (`>= 26`, used by Astro / ESLint CLIs)
+
+## Quick Start
 
 ```sh
-bun create astro@latest -- --template minimal
+bun install
+bun run dev:landing
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+The landing site runs at `http://localhost:4321`.
 
-## 🚀 Project Structure
+## Root Scripts
 
-Inside of your Astro project, you'll see the following folders and files:
+| Command | Description |
+| :--- | :--- |
+| `bun run dev:landing` | Start Astro dev server for `apps/landing` |
+| `bun run build:landing` | Build static output to `apps/landing/dist/` |
+| `bun run preview:landing` | Preview the production build locally |
+| `bun run lint` | Run ESLint across `apps/landing` |
+| `bun run typecheck` | Run `astro check` across `apps/landing` |
+
+## Repository Structure
 
 ```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+apps/
+  landing/      # Astro SSG marketing site (active)
+  client/       # Client itinerary portal (planned)
+  studio/       # Internal trip designer workspace (planned)
+  api/          # Backend & automations orchestrator (planned)
+  extension/    # Chrome clipper extension (planned)
+packages/
+  schemas/      # Shared Zod schemas & types (planned)
+  map-core/     # Shared map components & parsers (planned)
+automations/    # Automation scripts (planned)
+infra/          # Home server Docker & backup config (planned)
+plans/          # Architecture roadmap & feedback notes
 ```
-
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
-
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `bun install`             | Installs dependencies                            |
-| `bun dev`             | Starts local dev server at `localhost:4321`      |
-| `bun build`           | Build your production site to `./dist/`          |
-| `bun preview`         | Preview your build locally, before deploying     |
-| `bun astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `bun astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
