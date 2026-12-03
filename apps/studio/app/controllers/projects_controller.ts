@@ -24,6 +24,7 @@ export default class ProjectsController {
         proposalsCount: project.proposals.length,
         createdAt: project.createdAt.toISO()!,
       })),
+      projectStatuses: [...PROJECT_STATUSES],
     })
   }
 

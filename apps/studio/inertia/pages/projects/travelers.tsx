@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Form } from '@adonisjs/inertia/react'
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react'
 import AppLayout from '~/layouts/app'
+import Modal from '~/components/modal'
 import ProjectShell from '~/components/project_shell'
 import { type InertiaProps } from '~/types'
 import { type ProjectHeaderDto } from '~/pages/projects/preview'
@@ -121,15 +122,6 @@ export default function ProjectTravelers({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
 
-  useEffect(() => {
-    if (!isCreateOpen) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsCreateOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isCreateOpen])
-
   const documentLabels = Object.fromEntries(documentTypes.map((dt) => [dt.value, dt.label]))
 
   return (
@@ -239,62 +231,32 @@ export default function ProjectTravelers({
         </div>
       </section>
 
-      {isCreateOpen && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-traveler-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsCreateOpen(false)
-          }}
+      <Modal open={isCreateOpen} title="Nuevo viajero" onClose={() => setIsCreateOpen(false)}>
+        <Form
+          route="travelers.store"
+          routeParams={{ projectId: project.id }}
+          resetOnSuccess
+          onSuccess={() => setIsCreateOpen(false)}
         >
-          <div className="modal-card stack-md">
-            <div className="row-between">
-              <h3 id="create-traveler-title" className="section__title">
-                Nuevo viajero
-              </h3>
-              <button
-                type="button"
-                className="iconbtn"
-                onClick={() => setIsCreateOpen(false)}
-                aria-label="Cerrar"
-              >
-                <X size={16} />
-              </button>
+          {({ errors, processing }) => (
+            <div className="stack-md">
+              <TravelerFields documentTypes={documentTypes} errors={errors} />
+              <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={() => setIsCreateOpen(false)}
+                >
+                  Cancelar
+                </button>
+                <button type="submit" className="btn btn--primary btn--sm" disabled={processing}>
+                  <Plus size={14} /> {processing ? 'Agregando…' : 'Agregar viajero'}
+                </button>
+              </div>
             </div>
-
-            <Form
-              route="travelers.store"
-              routeParams={{ projectId: project.id }}
-              resetOnSuccess
-              onSuccess={() => setIsCreateOpen(false)}
-            >
-              {({ errors, processing }) => (
-                <div className="stack-md">
-                  <TravelerFields documentTypes={documentTypes} errors={errors} />
-                  <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
-                    <button
-                      type="button"
-                      className="btn btn--secondary btn--sm"
-                      onClick={() => setIsCreateOpen(false)}
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="submit"
-                      className="btn btn--primary btn--sm"
-                      disabled={processing}
-                    >
-                      <Plus size={14} /> {processing ? 'Agregando…' : 'Agregar viajero'}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </Form>
-          </div>
-        </div>
-      )}
+          )}
+        </Form>
+      </Modal>
     </ProjectShell>
   )
 }
