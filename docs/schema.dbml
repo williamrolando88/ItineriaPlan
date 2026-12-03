@@ -42,7 +42,7 @@ Table projects {
   status project_status [not null, default: 'draft']
   start_date date [not null]
   end_date date [not null]
-  proposal_public_code varchar [unique, note: 'Código público para propuesta de alojamiento, ej: ITN-4829']
+  active_proposal_id uuid [unique, note: 'Propuesta activa vigente del proyecto (nullable hasta crear la primera)']
   created_at timestamptz [not null, default: `now()`]
 
   Note: 'Regla en migración PostgreSQL: CHECK (end_date > start_date)'
@@ -56,8 +56,8 @@ Table travelers {
   paternal_surname varchar [not null, note: 'Apellido paterno *']
   maternal_surname varchar [note: 'Apellido materno']
   birth_date date [not null, note: 'Fecha de nacimiento * (>=18 adulto, 2-17 niño, <2 bebé)']
-  document_type document_type [note: 'Cédula de identidad o Pasaporte (opcional en libre tránsito)']
-  document_number varchar [note: 'Número de documento (PII sensible, no exponer en portal público)']
+  document_type document_type [not null, note: 'Cédula de identidad o Pasaporte *']
+  document_number varchar [not null, note: 'Número de documento * (PII sensible, no exponer en portal público)']
   created_at timestamptz [not null, default: `now()`]
 
   indexes {
@@ -113,5 +113,6 @@ Table lodging_options {
 
 Ref: travelers.project_id > projects.id [delete: cascade]
 Ref: proposals.project_id > projects.id [delete: cascade]
+Ref: projects.active_proposal_id - proposals.id [delete: set null]
 Ref: stages.proposal_id > proposals.id [delete: cascade]
 Ref: lodging_options.stage_id > stages.id [delete: cascade]
