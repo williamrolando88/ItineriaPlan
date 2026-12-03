@@ -14,7 +14,12 @@
     "preview:landing": "bun run --filter landing preview",
     "lint:landing": "bun run --filter landing lint",
     "typecheck:landing": "bun run --filter landing typecheck",
-    "lint": "bun run --filter landing lint",
-    "typecheck": "bun run --filter landing typecheck"
+    "dev:studio": "bun run --filter studio dev",
+    "build:studio": "bun run --filter studio build",
+    "test:studio": "bun run --filter studio test",
+    "lint:studio": "bun run --filter studio lint",
+    "typecheck:studio": "bun run --filter studio typecheck",
+    "lint": "bun run --filter landing lint && bun run --filter studio lint",
+    "typecheck": "bun run --filter landing typecheck && bun run --filter studio typecheck"
   }
 }
