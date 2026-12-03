@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: itineriaplan-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-itineriaplan}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-itineriaplan}
+      POSTGRES_DB: ${DB_DATABASE:-itineriaplan_dev}
+    ports:
+      - '127.0.0.1:${DB_PORT:-5433}:5432'
+    volumes:
+      - pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-itineriaplan} -d ${DB_DATABASE:-itineriaplan_dev}']
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata_dev:

@@ -1,5 +1,6 @@
 import Page from '~/components/page'
-import { LayoutGrid } from 'lucide-react'
+import { Link } from '@adonisjs/inertia/react'
+import { ArrowRight, FolderKanban } from 'lucide-react'
 import AppLayout from '~/layouts/app'
 
 export default function Dashboard() {
@@ -7,16 +8,13 @@ export default function Dashboard() {
     <Page title="Dashboard" hideTitle>
       <div className="empty">
         <div className="empty__mark">
-          <LayoutGrid size={22} />
+          <FolderKanban size={22} />
         </div>
-        <h1>Your dashboard is ready</h1>
-        <p>
-          It&apos;s empty on purpose. A clean starting point with nothing to undo. Add your first
-          route and component to begin.
-        </p>
-        <p className="mono" style={{ fontSize: 12.5, color: 'var(--subtle)', marginTop: 4 }}>
-          Start in <span className="kbd">inertia/pages/dashboard.tsx</span>
-        </p>
+        <h1>ItineriaPlan Studio</h1>
+        <p>Gestiona proyectos de viaje, viajeros y propuestas de alojamiento desde aquí.</p>
+        <Link route="projects.index" className="btn btn--primary">
+          Ir a Proyectos <ArrowRight size={15} />
+        </Link>
       </div>
     </Page>
   )

@@ -27,5 +27,43 @@ router
   .group(() => {
     router.on('/dashboard').renderInertia('dashboard', {}).as('dashboard')
     router.post('logout', [controllers.Session, 'destroy'])
+
+    router.get('/projects', [controllers.Projects, 'index']).as('projects.index')
+    router.post('/projects', [controllers.Projects, 'store']).as('projects.store')
+    router.get('/projects/:id', [controllers.Projects, 'show']).as('projects.show')
+    router.patch('/projects/:id', [controllers.Projects, 'update']).as('projects.update')
+    router.delete('/projects/:id', [controllers.Projects, 'destroy']).as('projects.destroy')
+
+    router
+      .post('/projects/:projectId/travelers', [controllers.Travelers, 'store'])
+      .as('travelers.store')
+    router
+      .delete('/projects/:projectId/travelers/:id', [controllers.Travelers, 'destroy'])
+      .as('travelers.destroy')
+
+    router
+      .post('/projects/:projectId/proposals', [controllers.Proposals, 'store'])
+      .as('proposals.store')
+    router
+      .patch('/projects/:projectId/proposals/:id', [controllers.Proposals, 'update'])
+      .as('proposals.update')
+    router
+      .post('/projects/:projectId/proposals/:id/activate', [controllers.Proposals, 'activate'])
+      .as('proposals.activate')
+    router
+      .get('/projects/:projectId/proposals/:id/preview', [controllers.Proposals, 'preview'])
+      .as('proposals.preview')
+
+    router.post('/proposals/:proposalId/stages', [controllers.Stages, 'store']).as('stages.store')
+    router
+      .delete('/proposals/:proposalId/stages/:id', [controllers.Stages, 'destroy'])
+      .as('stages.destroy')
+
+    router
+      .post('/stages/:stageId/options', [controllers.LodgingOptions, 'store'])
+      .as('lodging_options.store')
+    router
+      .delete('/stages/:stageId/options/:id', [controllers.LodgingOptions, 'destroy'])
+      .as('lodging_options.destroy')
   })
   .use(middleware.auth())

@@ -13,4 +13,29 @@ export interface ApiDefinition {
     destroy: typeof routes['session.destroy']
   }
   dashboard: typeof routes['dashboard']
+  projects: {
+    index: typeof routes['projects.index']
+    store: typeof routes['projects.store']
+    show: typeof routes['projects.show']
+    update: typeof routes['projects.update']
+    destroy: typeof routes['projects.destroy']
+  }
+  travelers: {
+    store: typeof routes['travelers.store']
+    destroy: typeof routes['travelers.destroy']
+  }
+  proposals: {
+    store: typeof routes['proposals.store']
+    update: typeof routes['proposals.update']
+    activate: typeof routes['proposals.activate']
+    preview: typeof routes['proposals.preview']
+  }
+  stages: {
+    store: typeof routes['stages.store']
+    destroy: typeof routes['stages.destroy']
+  }
+  lodgingOptions: {
+    store: typeof routes['lodging_options.store']
+    destroy: typeof routes['lodging_options.destroy']
+  }
 }

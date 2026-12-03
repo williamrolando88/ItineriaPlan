@@ -4,6 +4,11 @@
  */
 
 export const controllers = {
+  LodgingOptions: () => import('#controllers/lodging_options_controller'),
   NewAccount: () => import('#controllers/new_account_controller'),
+  Projects: () => import('#controllers/projects_controller'),
+  Proposals: () => import('#controllers/proposals_controller'),
   Session: () => import('#controllers/session_controller'),
+  Stages: () => import('#controllers/stages_controller'),
+  Travelers: () => import('#controllers/travelers_controller'),
 }

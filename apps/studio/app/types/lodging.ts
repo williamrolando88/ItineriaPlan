@@ -1,0 +1,11 @@
+export const PROJECT_STATUSES = ['draft', 'active', 'approved', 'archived'] as const
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number]
+
+export const DOCUMENT_TYPES = ['id_card', 'passport'] as const
+export type DocumentType = (typeof DOCUMENT_TYPES)[number]
+
+export const PLATFORM_TYPES = ['AIRBNB', 'EXPEDIA_TAAP', 'AZABACHE', 'BOOKING', 'OTHER'] as const
+export type PlatformType = (typeof PLATFORM_TYPES)[number]
+
+export const REFUNDABLE_POLICIES = ['yes', 'no', 'partial'] as const
+export type RefundablePolicy = (typeof REFUNDABLE_POLICIES)[number]
