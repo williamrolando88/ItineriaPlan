@@ -18,6 +18,7 @@ export interface ApiDefinition {
     store: typeof routes['projects.store']
     show: typeof routes['projects.show']
     update: typeof routes['projects.update']
+    toggleArchive: typeof routes['projects.toggle_archive']
     destroy: typeof routes['projects.destroy']
   }
   travelers: {
@@ -28,7 +29,9 @@ export interface ApiDefinition {
   }
   proposals: {
     store: typeof routes['proposals.store']
+    show: typeof routes['proposals.show']
     update: typeof routes['proposals.update']
+    destroy: typeof routes['proposals.destroy']
     activate: typeof routes['proposals.activate']
     preview: typeof routes['proposals.preview']
   }

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Form } from '@adonisjs/inertia/react'
-import { Check, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Check, Pencil, Plus, Trash2 } from 'lucide-react'
 import AppLayout from '~/layouts/app'
+import ActionMenu from '~/components/action_menu'
 import Modal from '~/components/modal'
 import ProjectShell from '~/components/project_shell'
 import { type InertiaProps } from '~/types'
@@ -33,7 +34,7 @@ function TravelerFields({
   errors: Record<string, string | undefined>
 }) {
   return (
-    <div className="grid-3">
+    <div className="grid-2">
       <div className="field">
         <label className="field__label">Primer nombre *</label>
         <input
@@ -70,7 +71,7 @@ function TravelerFields({
           className="field__input"
         />
       </div>
-      <div className="field">
+      <div className="field" style={{ gridColumn: '1 / 2' }}>
         <label className="field__label">Fecha nacimiento *</label>
         <input
           name="birthDate"
@@ -81,7 +82,7 @@ function TravelerFields({
         />
         {errors.birthDate && <span className="field__error">{errors.birthDate}</span>}
       </div>
-      <div className="field">
+      <div className="field" style={{ gridColumn: '1 / 2' }}>
         <label className="field__label">Tipo de documento *</label>
         <select
           name="documentType"
@@ -119,8 +120,9 @@ export default function ProjectTravelers({
   travelers: TravelerDto[]
   documentTypes: DocumentTypeOption[]
 }>) {
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editingTraveler, setEditingTraveler] = useState<TravelerDto | null>(null)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [deletingTraveler, setDeletingTraveler] = useState<TravelerDto | null>(null)
 
   const documentLabels = Object.fromEntries(documentTypes.map((dt) => [dt.value, dt.label]))
 
@@ -128,17 +130,12 @@ export default function ProjectTravelers({
     <ProjectShell project={project}>
       <section className="panel">
         <div className="section__header row-between">
-          <div>
-            <h2 className="section__title">Viajeros ({travelers.length})</h2>
-            <p className="section__description">
-              Documentos obligatorios para contrato (PII interno, oculto en la vista pública).
-            </p>
-          </div>
+          <h2 className="section__title">Viajeros ({travelers.length})</h2>
           <button
             type="button"
             className="btn btn--primary btn--sm"
             onClick={() => {
-              setEditingId(null)
+              setEditingTraveler(null)
               setIsCreateOpen(true)
             }}
           >
@@ -151,81 +148,50 @@ export default function ProjectTravelers({
             <p className="field__hint">Todavía no hay viajeros registrados en este proyecto.</p>
           ) : (
             <div className="stack-sm">
-              {travelers.map((t) =>
-                editingId === t.id ? (
-                  <Form
-                    key={t.id}
-                    route="travelers.update"
-                    routeParams={{ projectId: project.id, id: t.id }}
-                    onSuccess={() => setEditingId(null)}
-                  >
-                    {({ errors, processing }) => (
-                      <div className="card-item stack-sm">
-                        <div className="row-between">
-                          <strong>Editar viajero</strong>
-                          <button
-                            type="button"
-                            className="btn btn--secondary btn--sm"
-                            onClick={() => setEditingId(null)}
-                          >
-                            <X size={14} /> Cancelar
-                          </button>
-                        </div>
-                        <TravelerFields
-                          defaults={t}
-                          documentTypes={documentTypes}
-                          errors={errors}
-                        />
-                        <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
-                          <button
-                            type="submit"
-                            className="btn btn--primary btn--sm"
-                            disabled={processing}
-                          >
-                            <Check size={14} /> {processing ? 'Guardando…' : 'Guardar cambios'}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </Form>
-                ) : (
-                  <div key={t.id} className="card-item row-between">
-                    <div>
-                      <strong>
-                        {[t.firstName, t.middleName, t.paternalSurname, t.maternalSurname]
-                          .filter(Boolean)
-                          .join(' ')}
-                      </strong>
-                      <div className="field__hint">
-                        Nac: {t.birthDate} · {documentLabels[t.documentType] ?? t.documentType}:{' '}
-                        {t.documentNumber}
-                      </div>
-                    </div>
-                    <div className="row-wrap">
-                      <button
-                        type="button"
-                        className="btn btn--secondary btn--sm"
-                        onClick={() => setEditingId(t.id)}
-                        title="Editar viajero"
-                      >
-                        <Pencil size={14} /> Editar
-                      </button>
-                      <Form
-                        route="travelers.destroy"
-                        routeParams={{ projectId: project.id, id: t.id }}
-                      >
-                        <button
-                          type="submit"
-                          className="btn btn--secondary btn--sm"
-                          title="Eliminar viajero"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </Form>
+              {travelers.map((t) => (
+                <div key={t.id} className="card-item row-between">
+                  <div>
+                    <strong>
+                      {[t.firstName, t.middleName, t.paternalSurname, t.maternalSurname]
+                        .filter(Boolean)
+                        .join(' ')}
+                    </strong>
+                    <div className="field__hint">
+                      Nac: {t.birthDate} · {documentLabels[t.documentType] ?? t.documentType}:{' '}
+                      {t.documentNumber}
                     </div>
                   </div>
-                )
-              )}
+                  <ActionMenu label={`Opciones de ${t.firstName} ${t.paternalSurname}`}>
+                    {(close) => (
+                      <>
+                        <button
+                          type="button"
+                          className="menu-item"
+                          role="menuitem"
+                          onClick={() => {
+                            close()
+                            setIsCreateOpen(false)
+                            setEditingTraveler(t)
+                          }}
+                        >
+                          <Pencil size={14} /> Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="menu-item menu-item--danger"
+                          role="menuitem"
+                          onClick={() => {
+                            close()
+                            setDeletingTraveler(t)
+                          }}
+                        >
+                          <Trash2 size={14} /> Borrar
+                        </button>
+                      </>
+                    )}
+                  </ActionMenu>
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -256,6 +222,88 @@ export default function ProjectTravelers({
             </div>
           )}
         </Form>
+      </Modal>
+
+      <Modal
+        open={editingTraveler !== null}
+        title="Editar viajero"
+        onClose={() => setEditingTraveler(null)}
+      >
+        {editingTraveler && (
+          <Form
+            key={editingTraveler.id}
+            route="travelers.update"
+            routeParams={{ projectId: project.id, id: editingTraveler.id }}
+            onSuccess={() => setEditingTraveler(null)}
+          >
+            {({ errors, processing }) => (
+              <div className="stack-md">
+                <TravelerFields
+                  defaults={editingTraveler}
+                  documentTypes={documentTypes}
+                  errors={errors}
+                />
+                <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--sm"
+                    onClick={() => setEditingTraveler(null)}
+                  >
+                    Cancelar
+                  </button>
+                  <button type="submit" className="btn btn--primary btn--sm" disabled={processing}>
+                    <Check size={14} /> {processing ? 'Guardando…' : 'Guardar cambios'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </Form>
+        )}
+      </Modal>
+
+      <Modal
+        open={deletingTraveler !== null}
+        title="Borrar viajero"
+        onClose={() => setDeletingTraveler(null)}
+      >
+        {deletingTraveler && (
+          <div className="stack-md">
+            <p style={{ fontSize: 14, color: 'var(--ink-2)' }}>
+              Esta acción eliminará permanentemente al viajero{' '}
+              <strong>
+                {[
+                  deletingTraveler.firstName,
+                  deletingTraveler.middleName,
+                  deletingTraveler.paternalSurname,
+                  deletingTraveler.maternalSurname,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              </strong>{' '}
+              de este proyecto. Esta acción no se puede deshacer.
+            </p>
+            <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => setDeletingTraveler(null)}
+              >
+                Cancelar
+              </button>
+              <Form
+                route="travelers.destroy"
+                routeParams={{ projectId: project.id, id: deletingTraveler.id }}
+                onSuccess={() => setDeletingTraveler(null)}
+              >
+                {({ processing }) => (
+                  <button type="submit" className="btn btn--danger btn--sm" disabled={processing}>
+                    <Trash2 size={14} /> {processing ? 'Borrando…' : 'Borrar viajero'}
+                  </button>
+                )}
+              </Form>
+            </div>
+          </div>
+        )}
       </Modal>
     </ProjectShell>
   )

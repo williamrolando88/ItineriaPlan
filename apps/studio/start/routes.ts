@@ -32,6 +32,9 @@ router
     router.post('/projects', [controllers.Projects, 'store']).as('projects.store')
     router.get('/projects/:id', [controllers.Projects, 'show']).as('projects.show')
     router.patch('/projects/:id', [controllers.Projects, 'update']).as('projects.update')
+    router
+      .post('/projects/:id/toggle-archive', [controllers.Projects, 'toggleArchive'])
+      .as('projects.toggle_archive')
     router.delete('/projects/:id', [controllers.Projects, 'destroy']).as('projects.destroy')
 
     router
@@ -51,8 +54,14 @@ router
       .post('/projects/:projectId/proposals', [controllers.Proposals, 'store'])
       .as('proposals.store')
     router
+      .get('/projects/:projectId/proposals/:id', [controllers.Proposals, 'show'])
+      .as('proposals.show')
+    router
       .patch('/projects/:projectId/proposals/:id', [controllers.Proposals, 'update'])
       .as('proposals.update')
+    router
+      .delete('/projects/:projectId/proposals/:id', [controllers.Proposals, 'destroy'])
+      .as('proposals.destroy')
     router
       .post('/projects/:projectId/proposals/:id/activate', [controllers.Proposals, 'activate'])
       .as('proposals.activate')

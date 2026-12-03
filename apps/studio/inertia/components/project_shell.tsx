@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react'
 import { Link } from '@adonisjs/inertia/react'
+import { usePage } from '@inertiajs/react'
 import { FileText, Layers, Users } from 'lucide-react'
 import Page from '~/components/page'
 import NavLink from '~/components/nav_link'
@@ -15,6 +16,9 @@ export default function ProjectShell({
   children: ReactNode
 }) {
   const previewProposalId = activeProposalId ?? project.activeProposalId
+  const path = usePage().url.split('?')[0]
+  const isProposalsSection =
+    path === `/projects/${project.id}` || path.startsWith(`/projects/${project.id}/proposals/`)
 
   return (
     <Page
@@ -50,7 +54,7 @@ export default function ProjectShell({
           <NavLink
             route="projects.show"
             routeParams={{ id: project.id }}
-            exact
+            active={isProposalsSection}
             className="sidebar-layout__item"
           >
             <Layers size={15} />

@@ -2,8 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import Project from '#models/project'
 import { createProjectValidator, updateProjectValidator } from '#validators/lodging'
-import { serializeProjectHeader, serializeProposal } from '#services/proposal_summary'
-import { PLATFORM_TYPES, PROJECT_STATUSES, REFUNDABLE_POLICIES } from '#types/lodging'
+import { serializeProjectHeader } from '#services/proposal_summary'
 
 function flashValidationError(ctx: HttpContext, field: string, message: string) {
   ctx.session.flash('inputErrorsBag', { [field]: [message] })
@@ -12,11 +11,23 @@ function flashValidationError(ctx: HttpContext, field: string, message: string) 
 }
 
 export default class ProjectsController {
-  async index({ inertia }: HttpContext) {
-    const projects = await Project.query()
+  async index({ request, inertia }: HttpContext) {
+    const showArchived = request.qs().archived === '1' || request.qs().archived === 'true'
+
+    const query = Project.query()
       .preload('travelers')
       .preload('proposals')
       .orderBy('createdAt', 'desc')
+
+    if (!showArchived) {
+      query.where('status', 'active')
+    }
+
+    const [projects, archivedRows] = await Promise.all([
+      query,
+      Project.query().where('status', 'archived').count('* as total'),
+    ])
+    const archivedCount = Number(archivedRows[0]?.$extras.total ?? 0)
 
     return inertia.render('projects/index', {
       projects: projects.map((project) => ({
@@ -24,7 +35,8 @@ export default class ProjectsController {
         proposalsCount: project.proposals.length,
         createdAt: project.createdAt.toISO()!,
       })),
-      projectStatuses: [...PROJECT_STATUSES],
+      showArchived,
+      archivedCount,
     })
   }
 
@@ -43,7 +55,7 @@ export default class ProjectsController {
 
     const project = await Project.create({
       name: payload.name,
-      status: payload.status ?? 'draft',
+      status: payload.status ?? 'active',
       startDate,
       endDate,
     })
@@ -52,27 +64,12 @@ export default class ProjectsController {
     return ctx.response.redirect().toRoute('projects.show', { id: project.id })
   }
 
-  async show({ params, request, inertia }: HttpContext) {
+  async show({ params, inertia }: HttpContext) {
     const project = await Project.query()
       .where('id', params.id)
       .preload('travelers', (q) => q.orderBy('createdAt', 'asc'))
-      .preload('proposals', (q) =>
-        q
-          .orderBy('createdAt', 'desc')
-          .preload('stages', (sq) =>
-            sq
-              .orderBy('checkIn', 'asc')
-              .preload('lodgingOptions', (oq) => oq.orderBy('createdAt', 'asc'))
-          )
-      )
+      .preload('proposals', (q) => q.orderBy('createdAt', 'desc').preload('stages'))
       .firstOrFail()
-
-    const requestedProposalId = request.qs().proposal as string | undefined
-    const selectedProposal =
-      project.proposals.find((p) => p.id === requestedProposalId) ??
-      project.proposals.find((p) => p.id === project.activeProposalId) ??
-      project.proposals[0] ??
-      null
 
     return inertia.render('projects/show', {
       project: serializeProjectHeader(project),
@@ -80,16 +77,11 @@ export default class ProjectsController {
         id: p.id,
         version: project.proposals.length - idx,
         roomsCount: p.roomsCount,
+        notes: p.notes ?? [],
         createdAt: p.createdAt.toISO()!,
         stagesCount: p.stages.length,
         isActive: p.id === project.activeProposalId,
       })),
-      selectedProposal: selectedProposal ? serializeProposal(selectedProposal) : null,
-      catalogs: {
-        projectStatuses: [...PROJECT_STATUSES],
-        platformTypes: [...PLATFORM_TYPES],
-        refundablePolicies: [...REFUNDABLE_POLICIES],
-      },
     })
   }
 
@@ -109,7 +101,7 @@ export default class ProjectsController {
 
     project.merge({
       name: payload.name,
-      status: payload.status,
+      status: payload.status ?? project.status,
       startDate,
       endDate,
     })
@@ -117,6 +109,16 @@ export default class ProjectsController {
 
     ctx.session.flash('success', 'Proyecto actualizado.')
     return ctx.response.redirect().back()
+  }
+
+  async toggleArchive({ params, session, response }: HttpContext) {
+    const project = await Project.findOrFail(params.id)
+    const archiving = project.status !== 'archived'
+    project.status = archiving ? 'archived' : 'active'
+    await project.save()
+
+    session.flash('success', archiving ? 'Proyecto archivado.' : 'Proyecto reactivado.')
+    return response.redirect().back()
   }
 
   async destroy({ params, session, response }: HttpContext) {

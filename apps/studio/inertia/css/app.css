@@ -1013,6 +1013,74 @@ select.field__input {
   padding: 24px;
   box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.35);
 }
+.btn--danger {
+  background: #c0392b;
+  color: #ffffff;
+}
+.btn--danger:hover {
+  opacity: 0.9;
+}
+.project-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--card);
+  transition: border-color 0.15s;
+}
+.project-card:hover {
+  border-color: var(--ink);
+}
+.project-card__link {
+  flex: 1;
+  min-width: 0;
+  padding: 16px;
+}
+.project-card__actions {
+  padding-right: 12px;
+  flex-shrink: 0;
+}
+.menu-wrap {
+  position: relative;
+}
+.menu-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  min-width: 170px;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  padding: 6px;
+  box-shadow: 0 12px 28px -10px rgba(10, 10, 11, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: var(--ink);
+  text-align: left;
+  transition: background 0.12s;
+}
+.menu-item:hover {
+  background: var(--paper);
+}
+.menu-item--danger {
+  color: #c0392b;
+}
+:root[data-theme='dark'] .menu-item--danger {
+  color: #e0685c;
+}
 
 @media (max-width: 720px) {
   .grid-2,

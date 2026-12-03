@@ -74,6 +74,12 @@ const routes = {
     tokens: [[0,"projects"],[1,"id"]],
     types: placeholder as Registry['projects.update']['types'],
   },
+  'projects.toggle_archive': {
+    methods: ["POST"],
+    pattern: '/projects/:id/toggle-archive',
+    tokens: [[0,"projects"],[1,"id"],[0,"toggle-archive"]],
+    types: placeholder as Registry['projects.toggle_archive']['types'],
+  },
   'projects.destroy': {
     methods: ["DELETE"],
     pattern: '/projects/:id',
@@ -110,11 +116,23 @@ const routes = {
     tokens: [[0,"projects"],[1,"projectId"],[0,"proposals"]],
     types: placeholder as Registry['proposals.store']['types'],
   },
+  'proposals.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/projects/:projectId/proposals/:id',
+    tokens: [[0,"projects"],[1,"projectId"],[0,"proposals"],[1,"id"]],
+    types: placeholder as Registry['proposals.show']['types'],
+  },
   'proposals.update': {
     methods: ["PATCH"],
     pattern: '/projects/:projectId/proposals/:id',
     tokens: [[0,"projects"],[1,"projectId"],[0,"proposals"],[1,"id"]],
     types: placeholder as Registry['proposals.update']['types'],
+  },
+  'proposals.destroy': {
+    methods: ["DELETE"],
+    pattern: '/projects/:projectId/proposals/:id',
+    tokens: [[0,"projects"],[1,"projectId"],[0,"proposals"],[1,"id"]],
+    types: placeholder as Registry['proposals.destroy']['types'],
   },
   'proposals.activate': {
     methods: ["POST"],

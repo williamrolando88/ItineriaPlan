@@ -20,6 +20,7 @@ declare module '@adonisjs/inertia/types' {
     'home': ExtractProps<(typeof import('../../inertia/pages/home.tsx'))['default']>
     'projects/index': ExtractProps<(typeof import('../../inertia/pages/projects/index.tsx'))['default']>
     'projects/preview': ExtractProps<(typeof import('../../inertia/pages/projects/preview.tsx'))['default']>
+    'projects/proposal_show': ExtractProps<(typeof import('../../inertia/pages/projects/proposal_show.tsx'))['default']>
     'projects/show': ExtractProps<(typeof import('../../inertia/pages/projects/show.tsx'))['default']>
     'projects/travelers': ExtractProps<(typeof import('../../inertia/pages/projects/travelers.tsx'))['default']>
   }

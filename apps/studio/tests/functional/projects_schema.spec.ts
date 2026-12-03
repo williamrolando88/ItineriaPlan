@@ -15,7 +15,7 @@ test.group('Projects and lodging proposals schema', (group) => {
   }) => {
     const project = await Project.create({
       name: 'Europa 2027',
-      status: 'draft',
+      status: 'active',
       startDate: DateTime.fromISO('2027-06-01'),
       endDate: DateTime.fromISO('2027-06-15'),
     })
@@ -101,8 +101,17 @@ test.group('Projects and lodging proposals schema', (group) => {
   }) => {
     await assert.rejects(async () => {
       await Project.create({
+        name: 'Invalid Status',
+        status: 'draft' as 'active',
+        startDate: DateTime.fromISO('2027-06-01'),
+        endDate: DateTime.fromISO('2027-06-05'),
+      })
+    }, /projects_status_check/)
+
+    await assert.rejects(async () => {
+      await Project.create({
         name: 'Invalid Dates',
-        status: 'draft',
+        status: 'active',
         startDate: DateTime.fromISO('2027-06-10'),
         endDate: DateTime.fromISO('2027-06-05'),
       })
@@ -110,7 +119,7 @@ test.group('Projects and lodging proposals schema', (group) => {
 
     const project = await Project.create({
       name: 'Constraint Test',
-      status: 'draft',
+      status: 'active',
       startDate: DateTime.fromISO('2027-06-01'),
       endDate: DateTime.fromISO('2027-06-15'),
     })

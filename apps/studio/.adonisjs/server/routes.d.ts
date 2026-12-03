@@ -15,13 +15,16 @@ export type ScannedRoutes = {
     'projects.store': { paramsTuple?: []; params?: {} }
     'projects.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'projects.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'projects.toggle_archive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'projects.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'travelers.index': { paramsTuple: [ParamValue]; params: {'projectId': ParamValue} }
     'travelers.store': { paramsTuple: [ParamValue]; params: {'projectId': ParamValue} }
     'travelers.update': { paramsTuple: [ParamValue,ParamValue]; params: {'projectId': ParamValue,'id': ParamValue} }
     'travelers.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'projectId': ParamValue,'id': ParamValue} }
     'proposals.store': { paramsTuple: [ParamValue]; params: {'projectId': ParamValue} }
+    'proposals.show': { paramsTuple: [ParamValue,ParamValue]; params: {'projectId': ParamValue,'id': ParamValue} }
     'proposals.update': { paramsTuple: [ParamValue,ParamValue]; params: {'projectId': ParamValue,'id': ParamValue} }
+    'proposals.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'projectId': ParamValue,'id': ParamValue} }
     'proposals.activate': { paramsTuple: [ParamValue,ParamValue]; params: {'projectId': ParamValue,'id': ParamValue} }
     'proposals.preview': { paramsTuple: [ParamValue,ParamValue]; params: {'projectId': ParamValue,'id': ParamValue} }
     'stages.store': { paramsTuple: [ParamValue]; params: {'proposalId': ParamValue} }
@@ -37,6 +40,7 @@ export type ScannedRoutes = {
     'projects.index': { paramsTuple?: []; params?: {} }
     'projects.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'travelers.index': { paramsTuple: [ParamValue]; params: {'projectId': ParamValue} }
+    'proposals.show': { paramsTuple: [ParamValue,ParamValue]; params: {'projectId': ParamValue,'id': ParamValue} }
     'proposals.preview': { paramsTuple: [ParamValue,ParamValue]; params: {'projectId': ParamValue,'id': ParamValue} }
   }
   HEAD: {
@@ -47,6 +51,7 @@ export type ScannedRoutes = {
     'projects.index': { paramsTuple?: []; params?: {} }
     'projects.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'travelers.index': { paramsTuple: [ParamValue]; params: {'projectId': ParamValue} }
+    'proposals.show': { paramsTuple: [ParamValue,ParamValue]; params: {'projectId': ParamValue,'id': ParamValue} }
     'proposals.preview': { paramsTuple: [ParamValue,ParamValue]; params: {'projectId': ParamValue,'id': ParamValue} }
   }
   POST: {
@@ -54,6 +59,7 @@ export type ScannedRoutes = {
     'session.store': { paramsTuple?: []; params?: {} }
     'session.destroy': { paramsTuple?: []; params?: {} }
     'projects.store': { paramsTuple?: []; params?: {} }
+    'projects.toggle_archive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'travelers.store': { paramsTuple: [ParamValue]; params: {'projectId': ParamValue} }
     'proposals.store': { paramsTuple: [ParamValue]; params: {'projectId': ParamValue} }
     'proposals.activate': { paramsTuple: [ParamValue,ParamValue]; params: {'projectId': ParamValue,'id': ParamValue} }
@@ -68,6 +74,7 @@ export type ScannedRoutes = {
   DELETE: {
     'projects.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'travelers.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'projectId': ParamValue,'id': ParamValue} }
+    'proposals.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'projectId': ParamValue,'id': ParamValue} }
     'stages.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'proposalId': ParamValue,'id': ParamValue} }
     'lodging_options.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'stageId': ParamValue,'id': ParamValue} }
   }

@@ -12,7 +12,7 @@ type LinkRoute = NonNullable<ComponentProps<typeof Link>['route']>
 type NavLinkProps<Route extends LinkRoute> = Extract<
   Parameters<typeof Link<Route>>[0],
   { route: Route }
-> & { exact?: boolean; className?: string; children: ReactNode }
+> & { exact?: boolean; active?: boolean; className?: string; children: ReactNode }
 
 /**
  * A link that marks itself with `aria-current="page"` when the current URL
@@ -22,6 +22,7 @@ type NavLinkProps<Route extends LinkRoute> = Extract<
  */
 export default function NavLink<Route extends LinkRoute>({
   exact = false,
+  active,
   ...props
 }: NavLinkProps<Route>) {
   const { url } = usePage()
@@ -36,7 +37,7 @@ export default function NavLink<Route extends LinkRoute>({
     props.routeParams
   )
   const path = url.split('?')[0]
-  const isActive = exact ? path === href : path === href || path.startsWith(`${href}/`)
+  const isActive = active ?? (exact ? path === href : path === href || path.startsWith(`${href}/`))
 
   return (
     <Link

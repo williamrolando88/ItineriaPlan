@@ -151,6 +151,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/projects_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'projects.toggle_archive': {
+    methods: ["POST"]
+    pattern: '/projects/:id/toggle-archive'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/projects_controller').default['toggleArchive']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/projects_controller').default['toggleArchive']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/projects_controller').default['toggleArchive']>>>
+    }
+  }
   'projects.destroy': {
     methods: ["DELETE"]
     pattern: '/projects/:id'
@@ -229,6 +242,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'proposals.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/projects/:projectId/proposals/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { projectId: ParamValue; id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['show']>>>
+    }
+  }
   'proposals.update': {
     methods: ["PATCH"]
     pattern: '/projects/:projectId/proposals/:id'
@@ -240,6 +266,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['update']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'proposals.destroy': {
+    methods: ["DELETE"]
+    pattern: '/projects/:projectId/proposals/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { projectId: ParamValue; id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['destroy']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['destroy']>>>
     }
   }
   'proposals.activate': {

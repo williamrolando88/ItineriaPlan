@@ -76,8 +76,8 @@ export default function ProposalPreview({
       actions={
         <div className="row-wrap no-print">
           <Link
-            route="projects.show"
-            routeParams={{ id: project.id }}
+            route="proposals.show"
+            routeParams={{ projectId: project.id, id: proposal.id }}
             className="btn btn--secondary btn--sm"
           >
             Volver al editor

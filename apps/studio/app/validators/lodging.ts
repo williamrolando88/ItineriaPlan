@@ -19,7 +19,7 @@ export const updateProjectValidator = vine.create({
   name: vine.string().trim().minLength(1).maxLength(160),
   startDate: isoDate(),
   endDate: isoDate(),
-  status: vine.enum(PROJECT_STATUSES),
+  status: vine.enum(PROJECT_STATUSES).optional(),
 })
 
 export const travelerValidator = vine.create({

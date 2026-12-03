@@ -1,5 +1,10 @@
-export const PROJECT_STATUSES = ['draft', 'active', 'approved', 'archived'] as const
+export const PROJECT_STATUSES = ['active', 'archived'] as const
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number]
+
+export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
+  active: 'Activo',
+  archived: 'Archivado',
+}
 
 export const DOCUMENT_TYPES = ['id_card', 'passport'] as const
 export type DocumentType = (typeof DOCUMENT_TYPES)[number]

@@ -11,9 +11,7 @@ Project ItineriaPlan {
 }
 
 Enum project_status {
-  draft
   active
-  approved
   archived
 }
 
@@ -39,7 +37,7 @@ Enum refundable_policy {
 Table projects {
   id uuid [pk]
   name varchar [not null, note: 'Nombre del viaje/proyecto, ej: Europa 2027']
-  status project_status [not null, default: 'draft']
+  status project_status [not null, default: 'active']
   start_date date [not null]
   end_date date [not null]
   active_proposal_id uuid [unique, note: 'Propuesta activa vigente del proyecto (nullable hasta crear la primera)']
