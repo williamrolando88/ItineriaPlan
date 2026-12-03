@@ -3,12 +3,7 @@ import { DateTime } from 'luxon'
 import Project from '#models/project'
 import { createProjectValidator, updateProjectValidator } from '#validators/lodging'
 import { serializeProjectHeader, serializeProposal } from '#services/proposal_summary'
-import {
-  DOCUMENT_TYPES,
-  PLATFORM_TYPES,
-  PROJECT_STATUSES,
-  REFUNDABLE_POLICIES,
-} from '#types/lodging'
+import { PLATFORM_TYPES, PROJECT_STATUSES, REFUNDABLE_POLICIES } from '#types/lodging'
 
 function flashValidationError(ctx: HttpContext, field: string, message: string) {
   ctx.session.flash('inputErrorsBag', { [field]: [message] })
@@ -80,16 +75,6 @@ export default class ProjectsController {
 
     return inertia.render('projects/show', {
       project: serializeProjectHeader(project),
-      travelers: project.travelers.map((t) => ({
-        id: t.id,
-        firstName: t.firstName,
-        middleName: t.middleName,
-        paternalSurname: t.paternalSurname,
-        maternalSurname: t.maternalSurname,
-        birthDate: t.birthDate.toISODate()!,
-        documentType: t.documentType,
-        documentNumber: t.documentNumber,
-      })),
       proposals: project.proposals.map((p, idx) => ({
         id: p.id,
         version: project.proposals.length - idx,
@@ -101,7 +86,6 @@ export default class ProjectsController {
       selectedProposal: selectedProposal ? serializeProposal(selectedProposal) : null,
       catalogs: {
         projectStatuses: [...PROJECT_STATUSES],
-        documentTypes: [...DOCUMENT_TYPES],
         platformTypes: [...PLATFORM_TYPES],
         refundablePolicies: [...REFUNDABLE_POLICIES],
       },

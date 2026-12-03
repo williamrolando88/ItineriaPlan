@@ -164,17 +164,43 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/projects_controller').default['destroy']>>>
     }
   }
+  'travelers.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/projects/:projectId/travelers'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { projectId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/travelers_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/travelers_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/travelers_controller').default['index']>>>
+    }
+  }
   'travelers.store': {
     methods: ["POST"]
     pattern: '/projects/:projectId/travelers'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/lodging').createTravelerValidator)>>
+      body: {}
       paramsTuple: [ParamValue]
       params: { projectId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/lodging').createTravelerValidator)>>
+      query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/travelers_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/travelers_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/travelers_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/travelers_controller').default['store']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/travelers_controller').default['store']>>>
+    }
+  }
+  'travelers.update': {
+    methods: ["PATCH"]
+    pattern: '/projects/:projectId/travelers/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { projectId: ParamValue; id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/travelers_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/travelers_controller').default['update']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/travelers_controller').default['update']>>>
     }
   }
   'travelers.destroy': {

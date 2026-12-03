@@ -21,5 +21,6 @@ declare module '@adonisjs/inertia/types' {
     'projects/index': ExtractProps<(typeof import('../../inertia/pages/projects/index.tsx'))['default']>
     'projects/preview': ExtractProps<(typeof import('../../inertia/pages/projects/preview.tsx'))['default']>
     'projects/show': ExtractProps<(typeof import('../../inertia/pages/projects/show.tsx'))['default']>
+    'projects/travelers': ExtractProps<(typeof import('../../inertia/pages/projects/travelers.tsx'))['default']>
   }
 }

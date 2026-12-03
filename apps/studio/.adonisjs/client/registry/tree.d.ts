@@ -21,7 +21,9 @@ export interface ApiDefinition {
     destroy: typeof routes['projects.destroy']
   }
   travelers: {
+    index: typeof routes['travelers.index']
     store: typeof routes['travelers.store']
+    update: typeof routes['travelers.update']
     destroy: typeof routes['travelers.destroy']
   }
   proposals: {

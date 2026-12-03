@@ -22,7 +22,7 @@ export const updateProjectValidator = vine.create({
   status: vine.enum(PROJECT_STATUSES),
 })
 
-export const createTravelerValidator = vine.create({
+export const travelerValidator = vine.create({
   firstName: vine.string().trim().minLength(1).maxLength(100),
   middleName: vine.string().trim().maxLength(100).optional(),
   paternalSurname: vine.string().trim().minLength(1).maxLength(100),

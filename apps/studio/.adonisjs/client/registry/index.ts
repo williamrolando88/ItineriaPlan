@@ -80,11 +80,23 @@ const routes = {
     tokens: [[0,"projects"],[1,"id"]],
     types: placeholder as Registry['projects.destroy']['types'],
   },
+  'travelers.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/projects/:projectId/travelers',
+    tokens: [[0,"projects"],[1,"projectId"],[0,"travelers"]],
+    types: placeholder as Registry['travelers.index']['types'],
+  },
   'travelers.store': {
     methods: ["POST"],
     pattern: '/projects/:projectId/travelers',
     tokens: [[0,"projects"],[1,"projectId"],[0,"travelers"]],
     types: placeholder as Registry['travelers.store']['types'],
+  },
+  'travelers.update': {
+    methods: ["PATCH"],
+    pattern: '/projects/:projectId/travelers/:id',
+    tokens: [[0,"projects"],[1,"projectId"],[0,"travelers"],[1,"id"]],
+    types: placeholder as Registry['travelers.update']['types'],
   },
   'travelers.destroy': {
     methods: ["DELETE"],

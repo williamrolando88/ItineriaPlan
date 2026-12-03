@@ -35,8 +35,14 @@ router
     router.delete('/projects/:id', [controllers.Projects, 'destroy']).as('projects.destroy')
 
     router
+      .get('/projects/:projectId/travelers', [controllers.Travelers, 'index'])
+      .as('travelers.index')
+    router
       .post('/projects/:projectId/travelers', [controllers.Travelers, 'store'])
       .as('travelers.store')
+    router
+      .patch('/projects/:projectId/travelers/:id', [controllers.Travelers, 'update'])
+      .as('travelers.update')
     router
       .delete('/projects/:projectId/travelers/:id', [controllers.Travelers, 'destroy'])
       .as('travelers.destroy')
