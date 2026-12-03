@@ -25,7 +25,7 @@ export default function ProposalShow({
   catalogs: CatalogsDto
 }>) {
   return (
-    <ProjectShell project={project} activeProposalId={proposal.id}>
+    <ProjectShell project={project}>
       <section className="panel stack-md">
         <div className="row-between">
           <div className="stack-sm" style={{ gap: 4 }}>

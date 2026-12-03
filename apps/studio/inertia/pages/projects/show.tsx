@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import AppLayout from '~/layouts/app'
+import ActionMenu from '~/components/action_menu'
 import Modal from '~/components/modal'
 import ProjectShell from '~/components/project_shell'
 import { Form, Link } from '@adonisjs/inertia/react'
@@ -112,36 +113,49 @@ export default function ProjectShow({
                     </div>
                   </Link>
 
-                  <div className="project-card__actions row-wrap">
-                    {!p.isActive && (
-                      <Form
-                        route="proposals.activate"
-                        routeParams={{ projectId: project.id, id: p.id }}
-                      >
-                        <button type="submit" className="btn btn--secondary btn--sm">
-                          Marcar como activa
+                  <ActionMenu
+                    label={`Opciones de Propuesta v${p.version}`}
+                    className="project-card__actions"
+                  >
+                    {(close) => (
+                      <>
+                        {!p.isActive && (
+                          <Form
+                            route="proposals.activate"
+                            routeParams={{ projectId: project.id, id: p.id }}
+                            onSuccess={close}
+                          >
+                            <button type="submit" className="menu-item" role="menuitem">
+                              <Check size={14} /> Marcar como activa
+                            </button>
+                          </Form>
+                        )}
+                        <button
+                          type="button"
+                          className="menu-item"
+                          role="menuitem"
+                          onClick={() => {
+                            close()
+                            setIsCreateOpen(false)
+                            setEditingProposal(p)
+                          }}
+                        >
+                          <Pencil size={14} /> Editar
                         </button>
-                      </Form>
+                        <button
+                          type="button"
+                          className="menu-item menu-item--danger"
+                          role="menuitem"
+                          onClick={() => {
+                            close()
+                            setDeletingProposal(p)
+                          }}
+                        >
+                          <Trash2 size={14} /> Eliminar
+                        </button>
+                      </>
                     )}
-                    <button
-                      type="button"
-                      className="btn btn--secondary btn--sm"
-                      onClick={() => {
-                        setIsCreateOpen(false)
-                        setEditingProposal(p)
-                      }}
-                    >
-                      <Pencil size={14} /> Editar
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn--secondary btn--sm"
-                      onClick={() => setDeletingProposal(p)}
-                      title="Eliminar propuesta"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
+                  </ActionMenu>
                 </div>
               ))}
             </div>
