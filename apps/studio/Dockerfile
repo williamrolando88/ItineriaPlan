@@ -10,7 +10,7 @@ COPY apps/studio/package.json ./apps/studio/
 COPY apps/landing/package.json ./apps/landing/
 COPY apps/extension/package.json ./apps/extension/
 
-RUN bun install --frozen-lockfile
+RUN bun install --filter studio --frozen-lockfile
 
 COPY apps/studio ./apps/studio
 
