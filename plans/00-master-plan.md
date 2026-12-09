@@ -1,7 +1,20 @@
 # ItineriaPlan — Master Architecture & Implementation Plan
 
 **Status:** Approved  
+**Last Updated:** 2026-12-01 (Updated Studio/Backend stack to AdonisJS + Inertia React)  
 **Supersedes:** `01-monorepo-and-web-app-draft.md`, `02-automations-and-infra-draft.md`
+
+---
+
+## Architecture Updates
+
+### 2026-12-01 — Adopt AdonisJS + Inertia (React) for Studio & Backend
+- **Change:** Replace the split `apps/api` (Node + Hono + Drizzle) and `apps/studio` (standalone React SPA + React Router + Zustand) with a single full-stack **AdonisJS** application in `apps/studio` (consolidating `apps/api` into `apps/studio` when Phase 3 is scaffolded), using **Lucid ORM** (PostgreSQL), **Ace CLI**, **VineJS** (alongside `packages/schemas` Zod for shared edge/extension contracts), **`@adonisjs/drive`** (Cloudflare R2 publishing), and **`@adonisjs/inertia` + React 19**. JSON `/api/*` and SSE endpoints remain in the same AdonisJS app for `apps/extension` and `/automations`.
+- **Motivations:**
+  1. **Rails-like velocity, zero CRUD boilerplate:** Convention-over-configuration, ActiveRecord-style ORM (`Lucid`), built-in migrations, CLI generators (`node ace make:*`), validation, and storage avoid manually wiring Hono + Drizzle + REST fetchers + Zustand CRUD stores.
+  2. **Shared TypeScript monorepo intact:** Unlike adding Ruby on Rails (which would introduce a second language/toolchain and duplicate contracts), AdonisJS + Inertia + React stays 100% TypeScript inside Bun workspaces, directly importing `packages/map-core` and `packages/schemas` via `workspace:*`.
+  3. **Edge isolation preserved:** `apps/landing` and `apps/client` (Cloudflare Pages + R2 JSON snapshots) remain fully decoupled from the home server.
+  4. **Single-origin fit:** `apps/studio` and `apps/api` already targeted a single origin (`studio.itineriaplan.com`); Inertia serves Studio React views directly from AdonisJS controllers without a separate SPA build/API client layer.
 
 ---
 
@@ -13,8 +26,7 @@ The platform is split along **uptime and security boundaries**: everything clien
 | --- | --- | --- | --- | --- |
 | Public Marketing | `apps/landing` (Astro SSG) | `itineriaplan.com` | Cloudflare Pages | Public |
 | Client Itinerary + Map | `apps/client` (React SPA + CF Function) | `trip.itineriaplan.com` | Cloudflare Pages + R2 | Trip access code |
-| Internal Studio | `apps/studio` (React SPA) | `studio.itineriaplan.com` | Ubuntu Home Server (`cloudflared`) | Cloudflare Access (Google allowlist) |
-| Backend & Orchestrator | `apps/api` (Node 22 + Hono + Postgres) | `studio.itineriaplan.com/api/*` | Ubuntu Home Server | Cloudflare Access / Service Token |
+| Internal Studio & API | `apps/studio` (AdonisJS + Inertia React + Postgres) | `studio.itineriaplan.com` (UI + `/api/*`) | Ubuntu Home Server (`cloudflared`) | Cloudflare Access (Google allowlist + Service Token) |
 | Clipper Extension | `apps/extension` (Chrome MV3 + WXT) | Local Chrome (Unpacked → Private CWS) | Operator's Chrome | API Key + CF Service Token |
 
 ### Core Architectural Principle: Publish Snapshot to Edge
@@ -34,13 +46,12 @@ ItineriaPlan/
 ├── apps/
 │   ├── landing/                  # Astro SSG marketing site (moved from current root)
 │   ├── client/                   # Client-facing React SPA + CF Pages Function (GET /api/trip/:code)
-│   ├── studio/                   # Internal React SPA (Map Planner, Itinerary Editor, Automations, Re-Checks)
-│   ├── api/                      # Node 22 + Hono + Drizzle/Postgres + /automations runner + Publish-to-R2
+│   ├── studio/                   # AdonisJS + Inertia React + Lucid/Postgres + /automations runner + Publish-to-R2 (consolidates apps/api)
 │   └── extension/                # Chrome MV3 Side Panel extension (WXT + React + Tailwind v4)
 ├── packages/
 │   ├── schemas/                  # Shared Zod schemas & TS types (Trip, TripItem, ItemCheck, MapPoint, Snapshot)
 │   └── map-core/                 # Shared RouteMap, MapPointCard, googleMapsUrlParser, shareCodec
-├── automations/                  # Git-versioned TS automation scripts (auto-discovered by apps/api)
+├── automations/                  # Git-versioned TS automation scripts (auto-discovered by apps/studio)
 └── infra/                        # Ubuntu home server Docker Compose, cloudflared, backup scripts
 ```
 
@@ -68,32 +79,31 @@ ItineriaPlan/
   - Store curated fields & custom/licensed cover images on R2 (respecting Google Maps Platform ToS on Places data caching; live Places photos treated as optional enhancement with clean fallback).
 - **Read-Only by Design:** Clients never mutate state from the portal (approvals and itinerary adjustments happen live over video call). `apps/client` only ever performs read-only `GET /api/trip/:code` requests—zero write endpoints on the public edge.
 
-### 3.3 `apps/studio` (Internal Travel Designer Workspace)
-- **Stack:** Vite + React 19 + Tailwind v4 + React Router (or TanStack Router) + Zustand (one store per feature).
-- **Feature Folders (`src/features/`):**
+### 3.3 `apps/studio` (Full-Stack AdonisJS Studio, API & Automations Orchestrator)
+> Consolidates the previously separate `apps/studio` and `apps/api` into one full-stack AdonisJS app (single origin behind `cloudflared`).
+
+- **Runtime & Backend Stack:** **Node >= 26** (per root `package.json`, avoiding Bun+Playwright IPC edge cases while Bun manages monorepo workspaces) + **AdonisJS** + **Lucid ORM** (PostgreSQL + Ace migrations/generators) + **VineJS** + **`@adonisjs/drive`** (S3-compatible R2 upload).
+- **Frontend Stack:** **`@adonisjs/inertia`** + **Vite + React 19 + Tailwind v4** (controllers pass typed props directly to React pages without internal CRUD REST boilerplate; uses `packages/schemas` and `packages/map-core` via `workspace:*`).
+- **Inertia Feature Areas (`inertia/features/`):**
   1. **`trips/`**: Trip & itinerary CRUD, day-by-day editor, cost summary, **Publish to Edge** button, staleness & cancellation-deadline badges.
   2. **`map-planner/`**: Clean migration of `~/repos/map-integration-test`:
-     - Break the 2,174-line `App.tsx` into `useMapPlannerStore` (Zustand) + focused toolbar/sidebar/map/modal components.
+     - Break the 2,174-line `App.tsx` into focused store + toolbar/sidebar/map/modal components.
      - Parameterize `placesHydrator.ts` and `RouteMap` (remove hardcoded Paris constants and Spanish-only strings).
      - Lift `googleMapsUrlParser.ts`, `shareCodec.ts`, and `useAutocompleteSuggestions.ts` into `packages/map-core`.
      - Add `bun test` unit tests for `googleMapsUrlParser`, `shareCodec`, and the SSRF allowlist.
   3. **`recheck/`**: Idempotent re-verification dashboard showing `quotedPrice` vs. latest `item_check` (`Same`, `+$45`, `Sold out`, `Needs manual`), direct deep booking links, "Open all tabs", and "Run batch re-check".
   4. **`automations/`**: Schema-driven catalog auto-rendered from Zod JSON Schemas (`<SchemaForm />`), live SSE run log viewer, and human-in-the-loop checkpoint UI (embedded noVNC iframe or data-approval form + **Continue** button).
-
-### 3.4 `apps/api` (Backend & Automations Orchestrator)
-- **Runtime:** **Node 22** (avoids Bun+Playwright IPC edge cases while keeping Bun for workspaces/tooling) + **Hono** + **PostgreSQL** (Drizzle ORM).
-- **Responsibilities:**
-  - Serves built `apps/studio` static files in production (single origin behind `cloudflared`).
+- **JSON API & Orchestrator Responsibilities (same AdonisJS app):**
   - `POST /api/resolve-maps-url` (SSRF-safe short Google Maps URL expander migrated from `map-integration-test/server.ts`).
-  - Trip, `trip_items`, and append-only `item_checks` CRUD API.
-  - `POST /api/trips/:id/publish` — builds validated `PublishedTripSnapshot` and uploads to Cloudflare R2 via S3-compatible API.
+  - Authenticated `/api/*` endpoints consumed by `apps/extension` (clipping drafts & `item_checks` logging, validated against `packages/schemas`).
+  - `POST /api/trips/:id/publish` — builds validated `PublishedTripSnapshot` and uploads to Cloudflare R2 via `@adonisjs/drive` / S3-compatible API.
   - **Automations Engine:**
     - Dynamically scans `/automations/*.ts`, exports metadata + `z.toJSONSchema(inputSchema)` (Zod v4 built-in), validates inputs on execution.
     - Streams run logs and `ctx.waitForHuman` checkpoints over **SSE** (`GET /api/runs/:id/events`); resumes via `POST /api/runs/:id/resume`.
     - Enforces a **1-active-browser-session mutex/queue** for Playwright + noVNC checkpoints to prevent RAM/display collisions.
     - Provides `ctx.storage` backed by PostgreSQL (structured state & run history) + local disk volumes (persistent browser profiles & generated PDFs/images).
 
-### 3.5 `apps/extension` (Private Chrome Clipper)
+### 3.4 `apps/extension` (Private Chrome Clipper)
 - **Distribution:** Start with **Load Unpacked** (`$0`, instant iteration); upgrade to **Chrome Web Store Private / Unlisted** (`$5` one-time) when stable for silent auto-updates.
 - **Stack:** Manifest V3 + **WXT** + React 19 + Tailwind v4 + `packages/schemas`.
 - **UX (Chrome Side Panel):**
@@ -105,7 +115,7 @@ ItineriaPlan/
   - **Re-Check Mode:** Detects when a visited URL matches an existing `trip_item`, diffs live price against `quotedPrice`, and logs an idempotent `item_check` in 1 click.
   - Background Service Worker sends authenticated `POST`s to `studio.itineriaplan.com/api/*` (avoids third-party page CORS).
 
-### 3.6 Data Model Highlights (PostgreSQL)
+### 3.5 Data Model Highlights (PostgreSQL)
 - **`trips`**: `id`, `code`, `title`, `locale`, `currency`, `destinationCenter`, `status`, `publishedAt`, `createdAt`.
 - **`trip_items`**: `id`, `tripId`, `dayIndex`, `category` (`hotel | attraction | restaurant | curiosity | transfer`), `name`, `sourceUrl`, `checkIn`, `checkOut`, `guests`, `quotedPrice`, `currency`, `roomType`, `cancellationDeadline`, `lat`, `lng`, `placeId`, `routeOrder`, `notes`.
 - **`item_checks`** (append-only, idempotent): `id`, `itemId`, `checkedAt`, `source` (`extension | automation | manual`), `status` (`available | price_changed | sold_out | needs_manual | error`), `livePrice`, `taxesAndFees`, `delta`, `notes`.
@@ -121,12 +131,12 @@ ItineriaPlan/
    - BIOS setting: **Restore on AC Power Loss → Power On** (automatic boot after power outage).
    - Unattended security updates enabled; SSH key-only auth (or Tailscale for admin SSH).
 2. **Docker Compose Stack (`infra/docker-compose.yml`):**
-   - **`api`**: Node 22 + Hono + built `apps/studio` static assets (`restart: unless-stopped`).
+   - **`studio`**: AdonisJS (Node >= 26) + compiled Inertia/Vite React assets (`restart: unless-stopped`).
    - **`postgres`**: PostgreSQL 16 with persistent named volume (`restart: unless-stopped`).
    - **`playwright-novnc`**: Dedicated container running Playwright + Xvfb (`:99`) + x11vnc + websockify/noVNC with mounted persistent profile volume `/data/browser-profiles` (`restart: unless-stopped`, memory limit configured).
    - **`cloudflared`**: Outbound Cloudflare Tunnel connector—**zero inbound ports opened on home router** (`restart: unless-stopped`).
 3. **Cloudflare Zero Trust (Security):**
-   - Route `studio.itineriaplan.com` → `cloudflared` → `api` (and internal noVNC path).
+   - Route `studio.itineriaplan.com` → `cloudflared` → `studio` (and internal noVNC path).
    - Protect `studio.itineriaplan.com` with a **Cloudflare Access** policy allowing:
      - Authorized Google accounts (browser sessions for you & your wife).
      - A Cloudflare Access **Service Token** (`CF-Access-Client-Id` / `CF-Access-Client-Secret`) for `apps/extension`.
@@ -146,7 +156,7 @@ Each deployable app has its own path-filtered workflow in `.github/workflows/` t
 | --- | --- | --- |
 | `deploy-landing.yml` | `apps/landing/**` | Builds Astro SSG (`bun run --filter landing build`) → deploys to Cloudflare Pages via `cloudflare/wrangler-action`. |
 | `deploy-client.yml` | `apps/client/**`, `packages/schemas/**`, `packages/map-core/**` | Typechecks, tests `map-core`, builds Vite SPA + CF Function → deploys to Cloudflare Pages (`trip.itineriaplan.com`). |
-| `deploy-home-server.yml` | `apps/studio/**`, `apps/api/**`, `packages/**`, `automations/**`, `infra/**` | Runs typecheck/tests, builds `studio` + `api` image, and updates `docker compose` on the Ubuntu home server via a **self-hosted GitHub Actions runner** (outbound-only to GitHub—keeps zero inbound ports open on the home router). |
+| `deploy-home-server.yml` | `apps/studio/**`, `packages/**`, `automations/**`, `infra/**` | Runs typecheck/tests, builds `studio` AdonisJS + Inertia image, and updates `docker compose` on the Ubuntu home server via a **self-hosted GitHub Actions runner** (outbound-only to GitHub—keeps zero inbound ports open on the home router). |
 | `build-extension.yml` | `apps/extension/**`, `packages/schemas/**` | Typechecks + builds MV3 bundle → uploads `.zip` workflow artifact (for Load Unpacked; later optional Chrome Web Store Private upload). |
 
 **Required GitHub Secrets (added progressively per phase):**
@@ -169,10 +179,11 @@ Each deployable app has its own path-filtered workflow in `.github/workflows/` t
 - Update `apps/landing` portal links to `https://trip.itineriaplan.com` and remove the old Astro itinerary routes.
 - Add `.github/workflows/deploy-client.yml` and deploy `apps/client` to Cloudflare Pages.
 
-### Phase 3 — Studio App, API & Map Planner Migration
-- Scaffold `apps/api` (Node 22 + Hono + Postgres/Drizzle + `POST /api/resolve-maps-url` + `POST /api/trips/:id/publish` to R2).
-- Scaffold `apps/studio` and migrate `map-integration-test` into `features/map-planner/` (Zustand store, parameterized destination/i18n).
-- Build `features/trips/` editor + **Publish to Edge** end-to-end flow.
+### Phase 3 — Full-Stack AdonisJS Studio & Map Planner Migration
+- Consolidate `apps/api` into `apps/studio` (remove unused `apps/api` placeholder) and scaffold **AdonisJS + `@adonisjs/inertia` (React 19) + Lucid/PostgreSQL + `@adonisjs/drive`**.
+- Implement Lucid migrations/models (`trips`, `trip_items`, `item_checks`, `automation_runs`), `POST /api/resolve-maps-url`, and `POST /api/trips/:id/publish` to R2.
+- Migrate `map-integration-test` into `inertia/features/map-planner/` (parameterized destination/i18n, reusing `packages/map-core`).
+- Build `inertia/features/trips/` editor + **Publish to Edge** end-to-end flow.
 
 ### Phase 4 — Ubuntu Home Server & Automated Deployment
 - Create `infra/docker-compose.yml`, `cloudflared` tunnel config, Cloudflare Access policies (Google allowlist + Service Token), and nightly `pg_dump` → R2 backup script.
