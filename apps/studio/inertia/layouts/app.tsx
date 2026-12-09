@@ -1,6 +1,6 @@
 import Logo from '~/components/logo'
 import { type ReactNode } from 'react'
-import { FolderKanban, House, LogOut } from 'lucide-react'
+import { FolderKanban, House, Inbox, LogOut } from 'lucide-react'
 import { Form } from '@adonisjs/inertia/react'
 import FlashToasts from '~/components/flash_toasts'
 import ThemeToggle from '~/components/theme_toggle'
@@ -36,6 +36,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <NavLink route="projects.index" className="subnav__item">
             <FolderKanban size={14} />
             Proyectos
+          </NavLink>
+          <NavLink route="captures.index" className="subnav__item">
+            <Inbox size={14} />
+            Capturas
           </NavLink>
         </div>
       </nav>
