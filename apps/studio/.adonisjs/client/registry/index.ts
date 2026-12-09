@@ -158,6 +158,42 @@ const routes = {
     tokens: [[0,"stages"],[1,"stageId"],[0,"options"],[1,"id"]],
     types: placeholder as Registry['lodging_options.destroy']['types'],
   },
+  'captures.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/captures',
+    tokens: [[0,"captures"]],
+    types: placeholder as Registry['captures.index']['types'],
+  },
+  'captures.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/captures/:id',
+    tokens: [[0,"captures"],[1,"id"]],
+    types: placeholder as Registry['captures.show']['types'],
+  },
+  'captures.raw': {
+    methods: ["GET","HEAD"],
+    pattern: '/captures/:id/raw',
+    tokens: [[0,"captures"],[1,"id"],[0,"raw"]],
+    types: placeholder as Registry['captures.raw']['types'],
+  },
+  'captures.destroy': {
+    methods: ["DELETE"],
+    pattern: '/captures/:id',
+    tokens: [[0,"captures"],[1,"id"]],
+    types: placeholder as Registry['captures.destroy']['types'],
+  },
+  'extension.ping': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/extension/ping',
+    tokens: [[0,"api"],[0,"extension"],[0,"ping"]],
+    types: placeholder as Registry['extension.ping']['types'],
+  },
+  'extension.captures.store': {
+    methods: ["POST"],
+    pattern: '/api/extension/captures',
+    tokens: [[0,"api"],[0,"extension"],[0,"captures"]],
+    types: placeholder as Registry['extension.captures.store']['types'],
+  },
 } as const satisfies Record<string, AdonisEndpoint>
 
 export { routes }

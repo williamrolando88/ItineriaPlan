@@ -20,6 +20,11 @@
     "lint:studio": "bun run --filter studio lint",
     "typecheck:studio": "bun run --filter studio typecheck",
     "lint": "bun run --filter landing lint && bun run --filter studio lint",
-    "typecheck": "bun run --filter landing typecheck && bun run --filter studio typecheck"
+    "typecheck": "bun run --filter landing typecheck && bun run --filter studio typecheck && bun run --filter extension typecheck",
+    "dev:extension": "bun run --filter extension dev",
+    "build:extension": "bun run --filter extension build",
+    "zip:extension": "bun run --filter extension zip",
+    "typecheck:extension": "bun run --filter extension typecheck",
+    "test:extension": "bun run --filter extension test"
   }
 }

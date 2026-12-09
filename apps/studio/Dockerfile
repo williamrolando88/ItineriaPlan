@@ -8,6 +8,7 @@ WORKDIR /repo
 COPY package.json bun.lock ./
 COPY apps/studio/package.json ./apps/studio/
 COPY apps/landing/package.json ./apps/landing/
+COPY apps/extension/package.json ./apps/extension/
 
 RUN bun install --frozen-lockfile
 

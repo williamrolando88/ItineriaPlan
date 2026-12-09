@@ -333,6 +333,84 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/lodging_options_controller').default['destroy']>>>
     }
   }
+  'captures.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/captures'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['index']>>>
+    }
+  }
+  'captures.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/captures/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['show']>>>
+    }
+  }
+  'captures.raw': {
+    methods: ["GET","HEAD"]
+    pattern: '/captures/:id/raw'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['raw']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['raw']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['raw']>>>
+    }
+  }
+  'captures.destroy': {
+    methods: ["DELETE"]
+    pattern: '/captures/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['destroy']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['destroy']>>>
+    }
+  }
+  'extension.ping': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/extension/ping'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/extension_captures_controller').default['ping']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/extension_captures_controller').default['ping']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/extension_captures_controller').default['ping']>>>
+    }
+  }
+  'extension.captures.store': {
+    methods: ["POST"]
+    pattern: '/api/extension/captures'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/page_capture').createPageCaptureValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/page_capture').createPageCaptureValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/extension_captures_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/extension_captures_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/extension_captures_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
 }
 
 export namespace Route {
