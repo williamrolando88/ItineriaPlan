@@ -12,13 +12,32 @@ export default class LodgingOptionsController {
       .split('\n')
       .map((line) => line.trim())
       .filter(Boolean)
-      .slice(0, 4)
 
-    if (images.length === 0) {
-      const message = 'Agrega al menos 1 URL de imagen.'
+    const flashImagesError = (message: string) => {
       session.flash('inputErrorsBag', { imagesText: [message] })
       session.flash('error', message)
       return response.redirect().back()
+    }
+
+    if (images.length === 0) {
+      return flashImagesError('Agrega al menos 1 URL de imagen.')
+    }
+
+    if (images.length > 4) {
+      return flashImagesError('Puedes agregar como máximo 4 URLs de imagen.')
+    }
+
+    const hasInvalidUrl = images.some((line) => {
+      try {
+        const parsed = new URL(line)
+        return parsed.protocol !== 'http:' && parsed.protocol !== 'https:'
+      } catch {
+        return true
+      }
+    })
+
+    if (hasInvalidUrl) {
+      return flashImagesError('Cada imagen debe ser una URL válida con http:// o https://.')
     }
 
     await LodgingOption.create({
@@ -34,7 +53,7 @@ export default class LodgingOptionsController {
       breakfastIncluded: payload.breakfastIncluded ?? false,
       totalAmount: payload.totalAmount,
       totalCurrency: payload.totalCurrency,
-      taxesIncluded: payload.taxesIncluded ?? true,
+      taxesIncluded: payload.taxesIncluded ?? false,
       localTaxAmount: payload.localTaxAmount ?? null,
       localTaxCurrency: payload.localTaxCurrency || null,
     })

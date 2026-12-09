@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { DateTime } from 'luxon'
 import {
   DOCUMENT_TYPES,
   PLATFORM_TYPES,
@@ -6,16 +7,20 @@ import {
   REFUNDABLE_POLICIES,
 } from '#types/lodging'
 
-const isoDate = () => vine.string().regex(/^\d{4}-\d{2}-\d{2}$/)
-
-export const createProjectValidator = vine.create({
-  name: vine.string().trim().minLength(1).maxLength(160),
-  startDate: isoDate(),
-  endDate: isoDate(),
-  status: vine.enum(PROJECT_STATUSES).optional(),
+const validIsoDate = vine.createRule((value, _, field) => {
+  if (typeof value !== 'string') return
+  if (!DateTime.fromISO(value).isValid) {
+    field.report('La fecha no es válida.', 'isoDate', field)
+  }
 })
 
-export const updateProjectValidator = vine.create({
+const isoDate = () =>
+  vine
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .use(validIsoDate())
+
+export const projectValidator = vine.create({
   name: vine.string().trim().minLength(1).maxLength(160),
   startDate: isoDate(),
   endDate: isoDate(),
@@ -32,12 +37,7 @@ export const travelerValidator = vine.create({
   documentNumber: vine.string().trim().minLength(1).maxLength(64),
 })
 
-export const createProposalValidator = vine.create({
-  roomsCount: vine.number().min(1).max(50),
-  notesText: vine.string().optional(),
-})
-
-export const updateProposalValidator = vine.create({
+export const proposalValidator = vine.create({
   roomsCount: vine.number().min(1).max(50),
   notesText: vine.string().optional(),
 })

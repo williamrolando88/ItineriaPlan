@@ -1,5 +1,5 @@
 import AuthLayout from '~/layouts/auth'
-import { Form, Link } from '@adonisjs/inertia/react'
+import { Form } from '@adonisjs/inertia/react'
 
 export default function Login() {
   return (
@@ -53,13 +53,6 @@ export default function Login() {
           </div>
         )}
       </Form>
-
-      <p className="auth__foot">
-        New here?{' '}
-        <Link route="new_account.create" className="il">
-          Create an account
-        </Link>
-      </p>
     </>
   )
 }

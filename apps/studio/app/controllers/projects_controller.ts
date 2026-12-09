@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import Project from '#models/project'
-import { createProjectValidator, updateProjectValidator } from '#validators/lodging'
+import { projectValidator } from '#validators/lodging'
 import { serializeProjectHeader } from '#services/proposal_summary'
 
 function flashValidationError(ctx: HttpContext, field: string, message: string) {
@@ -41,7 +41,7 @@ export default class ProjectsController {
   }
 
   async store(ctx: HttpContext) {
-    const payload = await ctx.request.validateUsing(createProjectValidator)
+    const payload = await ctx.request.validateUsing(projectValidator)
     const startDate = DateTime.fromISO(payload.startDate)
     const endDate = DateTime.fromISO(payload.endDate)
 
@@ -87,7 +87,7 @@ export default class ProjectsController {
 
   async update(ctx: HttpContext) {
     const project = await Project.findOrFail(ctx.params.id)
-    const payload = await ctx.request.validateUsing(updateProjectValidator)
+    const payload = await ctx.request.validateUsing(projectValidator)
     const startDate = DateTime.fromISO(payload.startDate)
     const endDate = DateTime.fromISO(payload.endDate)
 

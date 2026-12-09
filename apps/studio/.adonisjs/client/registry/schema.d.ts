@@ -21,32 +21,6 @@ export interface Registry {
       rawResponse: ExtractRawResponse<unknown>
     }
   }
-  'new_account.create': {
-    methods: ["GET","HEAD"]
-    pattern: '/signup'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/new_account_controller').default['create']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/new_account_controller').default['create']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/new_account_controller').default['create']>>>
-    }
-  }
-  'new_account.store': {
-    methods: ["POST"]
-    pattern: '/signup'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/user').signupValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/user').signupValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/new_account_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/new_account_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/new_account_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
   'session.create': {
     methods: ["GET","HEAD"]
     pattern: '/login'
@@ -116,10 +90,10 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/projects'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/lodging').createProjectValidator)>>
+      body: ExtractBody<InferInput<(typeof import('#validators/lodging').projectValidator)>>
       paramsTuple: []
       params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/lodging').createProjectValidator)>>
+      query: ExtractQuery<InferInput<(typeof import('#validators/lodging').projectValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/projects_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/projects_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/projects_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
@@ -142,10 +116,10 @@ export interface Registry {
     methods: ["PATCH"]
     pattern: '/projects/:id'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/lodging').updateProjectValidator)>>
+      body: ExtractBody<InferInput<(typeof import('#validators/lodging').projectValidator)>>
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/lodging').updateProjectValidator)>>
+      query: ExtractQuery<InferInput<(typeof import('#validators/lodging').projectValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/projects_controller').default['update']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/projects_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/projects_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
@@ -233,10 +207,10 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/projects/:projectId/proposals'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/lodging').createProposalValidator)>>
+      body: ExtractBody<InferInput<(typeof import('#validators/lodging').proposalValidator)>>
       paramsTuple: [ParamValue]
       params: { projectId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/lodging').createProposalValidator)>>
+      query: ExtractQuery<InferInput<(typeof import('#validators/lodging').proposalValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
@@ -259,10 +233,10 @@ export interface Registry {
     methods: ["PATCH"]
     pattern: '/projects/:projectId/proposals/:id'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/lodging').updateProposalValidator)>>
+      body: ExtractBody<InferInput<(typeof import('#validators/lodging').proposalValidator)>>
       paramsTuple: [ParamValue, ParamValue]
       params: { projectId: ParamValue; id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/lodging').updateProposalValidator)>>
+      query: ExtractQuery<InferInput<(typeof import('#validators/lodging').proposalValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['update']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/proposals_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }

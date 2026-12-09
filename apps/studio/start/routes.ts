@@ -11,17 +11,16 @@ import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
 
-router.on('/').renderInertia('home', {}).as('home')
+router.get('/', ({ response }) => response.redirect().toRoute('projects.index')).as('home')
 
 router
   .group(() => {
-    router.get('signup', [controllers.NewAccount, 'create'])
-    router.post('signup', [controllers.NewAccount, 'store'])
-
     router.get('login', [controllers.Session, 'create'])
     router.post('login', [controllers.Session, 'store'])
   })
   .use(middleware.guest())
+
+const uuid = router.matchers.uuid()
 
 router
   .group(() => {
@@ -81,4 +80,8 @@ router
       .delete('/stages/:stageId/options/:id', [controllers.LodgingOptions, 'destroy'])
       .as('lodging_options.destroy')
   })
+  .where('id', uuid)
+  .where('projectId', uuid)
+  .where('proposalId', uuid)
+  .where('stageId', uuid)
   .use(middleware.auth())
