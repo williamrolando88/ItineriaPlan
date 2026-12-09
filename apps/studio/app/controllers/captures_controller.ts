@@ -57,6 +57,7 @@ export default class CapturesController {
     const capture = await PageCapture.findOrFail(params.id)
     response.header('Content-Type', 'text/html; charset=utf-8')
     response.header('Content-Disposition', `attachment; filename="capture-${capture.id}.html"`)
+    response.header('Content-Security-Policy', "default-src 'none'; sandbox")
     return response.send(capture.rawHtml)
   }
 
