@@ -10,6 +10,16 @@
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
+import db from '@adonisjs/lucid/services/db'
+
+router.get('/health', async ({ response }) => {
+  try {
+    await db.rawQuery('SELECT 1')
+    return response.ok({ status: 'ok' })
+  } catch {
+    return response.serviceUnavailable({ status: 'error' })
+  }
+})
 
 router.get('/', ({ response }) => response.redirect().toRoute('projects.index')).as('home')
 
