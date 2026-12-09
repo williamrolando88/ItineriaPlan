@@ -14,6 +14,11 @@ export const appUrl = env.get('APP_URL')
  */
 export const http = defineConfig({
   /**
+   * Trust reverse proxy headers (X-Forwarded-Proto, X-Forwarded-For) from Caddy / Cloudflare
+   */
+  trustProxy: () => true,
+
+  /**
    * Generate a unique request id for each incoming request.
    * Useful to correlate logs and debug a request flow.
    */
