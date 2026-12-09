@@ -15,5 +15,10 @@ export default {
         local_tax_amount: { tsType: 'number', decorator: '@column()' },
       },
     },
+    page_captures: {
+      columns: {
+        extracted_data: { tsType: 'Record<string, unknown>', decorator: '@column()' },
+      },
+    },
   },
 } satisfies SchemaRules
