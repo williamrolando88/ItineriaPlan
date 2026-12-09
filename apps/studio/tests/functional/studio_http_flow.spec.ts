@@ -83,6 +83,11 @@ test.group('Studio HTTP flow and validations', (group) => {
 
     const client = new HttpSessionClient(getBaseUrl())
 
+    // Public healthcheck returns 200 without auth
+    const healthRes = await client.request('GET', '/health')
+    assert.equal(healthRes.status, 200)
+    assert.deepEqual(await healthRes.json(), { status: 'ok' })
+
     // Public signup is disabled
     const signupGet = await client.request('GET', '/signup')
     assert.equal(signupGet.status, 404)

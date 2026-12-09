@@ -33,6 +33,11 @@ const bodyParserConfig = defineConfig({
     convertEmptyStringsToNull: true,
 
     /**
+     * Maximum accepted payload size for JSON requests (supports cleaned HTML captures).
+     */
+    limit: '10mb',
+
+    /**
      * Content types handled by the JSON parser.
      */
     types: [

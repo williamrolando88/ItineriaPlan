@@ -1,3 +1,4 @@
+import env from '#start/env'
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/cors'
 
@@ -15,10 +16,16 @@ const corsConfig = defineConfig({
 
   /**
    * In development, allow every origin to simplify local front/backend setup.
-   * In production, keep an explicit allowlist (empty by default, so no
-   * cross-origin browser access is allowed until configured).
+   * In production, allow chrome-extension:// origins only for /api/extension/*
+   * (optionally pinned via EXTENSION_ALLOWED_ORIGIN).
    */
-  origin: app.inDev ? true : [],
+  origin: (requestOrigin, ctx) => {
+    if (app.inDev) return true
+    if (!ctx.request.url().startsWith('/api/extension/')) return false
+    const allowedOrigin = env.get('EXTENSION_ALLOWED_ORIGIN')
+    if (allowedOrigin) return requestOrigin === allowedOrigin
+    return requestOrigin.startsWith('chrome-extension://')
+  },
 
   /**
    * HTTP methods accepted for cross-origin requests.

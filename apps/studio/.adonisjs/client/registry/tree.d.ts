@@ -39,4 +39,16 @@ export interface ApiDefinition {
     store: typeof routes['lodging_options.store']
     destroy: typeof routes['lodging_options.destroy']
   }
+  captures: {
+    index: typeof routes['captures.index']
+    show: typeof routes['captures.show']
+    raw: typeof routes['captures.raw']
+    destroy: typeof routes['captures.destroy']
+  }
+  extension: {
+    ping: typeof routes['extension.ping']
+    captures: {
+      store: typeof routes['extension.captures.store']
+    }
+  }
 }

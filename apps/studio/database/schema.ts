@@ -46,6 +46,33 @@ export class LodgingOptionSchema extends BaseModel {
   declare totalCurrency: string
 }
 
+export class PageCaptureSchema extends BaseModel {
+  static $columns = ['capturedAt', 'createdAt', 'extractedData', 'htmlBytes', 'id', 'pageTitle', 'processedAt', 'provider', 'rawHtml', 'sourceUrl', 'status'] as const
+  $columns = PageCaptureSchema.$columns
+  @column.dateTime()
+  declare capturedAt: DateTime
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare extractedData: Record<string, unknown> | null
+  @column()
+  declare htmlBytes: number
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare pageTitle: string | null
+  @column.dateTime()
+  declare processedAt: DateTime | null
+  @column()
+  declare provider: string
+  @column()
+  declare rawHtml: string
+  @column()
+  declare sourceUrl: string
+  @column()
+  declare status: string
+}
+
 export class ProjectSchema extends BaseModel {
   static $columns = ['activeProposalId', 'createdAt', 'endDate', 'id', 'name', 'startDate', 'status'] as const
   $columns = ProjectSchema.$columns
