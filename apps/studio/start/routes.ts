@@ -89,9 +89,24 @@ router
     router
       .delete('/stages/:stageId/options/:id', [controllers.LodgingOptions, 'destroy'])
       .as('lodging_options.destroy')
+
+    router.get('/captures', [controllers.Captures, 'index']).as('captures.index')
+    router.get('/captures/:id', [controllers.Captures, 'show']).as('captures.show')
+    router.get('/captures/:id/raw', [controllers.Captures, 'raw']).as('captures.raw')
+    router.delete('/captures/:id', [controllers.Captures, 'destroy']).as('captures.destroy')
   })
   .where('id', uuid)
   .where('projectId', uuid)
   .where('proposalId', uuid)
   .where('stageId', uuid)
   .use(middleware.auth())
+
+router
+  .group(() => {
+    router.get('/ping', [controllers.ExtensionCaptures, 'ping']).as('extension.ping')
+    router
+      .post('/captures', [controllers.ExtensionCaptures, 'store'])
+      .as('extension.captures.store')
+  })
+  .prefix('/api/extension')
+  .use(middleware.extensionAuth())
