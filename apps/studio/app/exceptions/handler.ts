@@ -30,6 +30,16 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
+    if (ctx.request.url().startsWith('/api/')) {
+      const httpError = this.toHttpError(error)
+      if (httpError.code === 'E_VALIDATION_ERROR' && 'messages' in httpError) {
+        return ctx.response.status(httpError.status).json({ errors: httpError.messages })
+      }
+      return ctx.response.status(httpError.status).json({
+        error:
+          httpError.status >= 500 && app.inProduction ? 'Internal server error' : httpError.message,
+      })
+    }
     return super.handle(error, ctx)
   }
 
