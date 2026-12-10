@@ -9,12 +9,15 @@ COPY package.json bun.lock ./
 COPY apps/studio/package.json ./apps/studio/
 COPY apps/landing/package.json ./apps/landing/
 COPY apps/extension/package.json ./apps/extension/
+COPY packages/brand/package.json ./packages/brand/
 
 RUN bun install --filter studio --frozen-lockfile
 
+COPY packages/brand ./packages/brand
 COPY apps/studio ./apps/studio
 
-RUN bun run build:studio
+RUN bun run build:studio && \
+    node -e "const fs=require('fs'),p='/repo/apps/studio/build/package.json',d=JSON.parse(fs.readFileSync(p,'utf8'));delete d.devDependencies;fs.writeFileSync(p,JSON.stringify(d,null,2)+'\n');"
 
 FROM node:26-slim AS runner
 WORKDIR /app
