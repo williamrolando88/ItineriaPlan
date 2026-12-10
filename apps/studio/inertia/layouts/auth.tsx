@@ -7,7 +7,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="grid min-h-screen lg:grid-cols-[1.04fr_1fr]">
-        <div className="flex flex-col bg-card px-6 py-8 sm:px-10">
+        <div className="flex flex-col bg-card px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-10 sm:py-8">
           <div className="flex items-center justify-between">
             <Logo size={28} />
             <div className="lg:hidden">
@@ -26,7 +26,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <div className="space-y-4">
             <span className="block h-0.5 w-10 bg-brand" aria-hidden="true" />
             <p className="max-w-[22ch] text-balance font-serif text-[26px] leading-snug tracking-tight text-foreground">
-              Curaduría de viajes, proveedores y propuestas de alojamiento en un solo lugar.
+              Curaduría de viajes, proveedores y capturas de alojamiento en un solo lugar.
             </p>
           </div>
 
@@ -35,8 +35,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
               ItineriaPlan Studio
             </div>
             <p className="mt-1.5 max-w-[38ch] text-pretty text-[13.5px] leading-relaxed text-muted-foreground">
-              Organiza proyectos, captura alojamientos desde Chrome y arma itinerarios listos para
-              compartir con tus viajeros.
+              Captura alojamientos desde Chrome, inspecciona HTML limpio y organiza información
+              clave para tus itinerarios.
             </p>
           </div>
         </aside>

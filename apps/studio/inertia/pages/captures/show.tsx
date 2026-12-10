@@ -28,14 +28,14 @@ export default function CapturesShow({ capture }: InertiaProps<{ capture: Captur
       title={capture.pageTitle || 'Detalle de captura'}
       description={capture.sourceUrl}
       actions={
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Button asChild variant="secondary" size="sm">
             <Link route="captures.index">
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               Volver
             </Link>
           </Button>
-          <Button asChild variant="secondary" size="sm">
+          <Button asChild variant="secondary" size="sm" className="flex-1 sm:flex-initial">
             <a href={`/captures/${capture.id}/raw`}>
               <Download className="size-3.5" aria-hidden="true" />
               Descargar HTML
@@ -91,7 +91,7 @@ export default function CapturesShow({ capture }: InertiaProps<{ capture: Captur
                   href={capture.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 break-all text-sm text-brand underline decoration-border underline-offset-4 hover:text-brand-hover"
+                  className="inline-flex min-h-11 items-center gap-1.5 break-all text-sm text-brand underline decoration-border underline-offset-4 hover:text-brand-hover md:min-h-0"
                 >
                   {capture.sourceUrl}
                   <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
@@ -107,7 +107,7 @@ export default function CapturesShow({ capture }: InertiaProps<{ capture: Captur
           </CardHeader>
           <CardContent>
             <details>
-              <summary className="cursor-pointer text-sm font-medium text-foreground">
+              <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-foreground md:min-h-0 md:py-0">
                 Ver HTML limpio ({formatKb(capture.htmlBytes)})
               </summary>
               {capture.isPreviewTruncated && (
