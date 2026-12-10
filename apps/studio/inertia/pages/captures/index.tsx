@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 import ActionMenu from '~/components/action_menu'
-import { Form, Link } from '@adonisjs/inertia/react'
+import ConfirmDeleteDialog from '~/components/confirm_delete_dialog'
+import { Link } from '@adonisjs/inertia/react'
+import { router } from '@inertiajs/react'
 import { type InertiaProps } from '~/types'
 import { Download, ExternalLink, Eye, Inbox, Search, Trash2, X } from 'lucide-react'
 import { formatDateTime, formatKb, PROVIDER_LABELS, STATUS_LABELS } from '~/lib/captures'
@@ -29,6 +31,8 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
   const [query, setQuery] = useState('')
   const [provider, setProvider] = useState('ALL')
   const [status, setStatus] = useState('ALL')
+  const [deletingCapture, setDeletingCapture] = useState<CaptureListItem | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   const filteredCaptures = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -47,6 +51,16 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
     setQuery('')
     setProvider('ALL')
     setStatus('ALL')
+  }
+
+  const handleConfirmDelete = () => {
+    if (!deletingCapture) return
+    router.delete(`/captures/${deletingCapture.id}`, {
+      preserveScroll: true,
+      onStart: () => setIsDeleting(true),
+      onSuccess: () => setDeletingCapture(null),
+      onFinish: () => setIsDeleting(false),
+    })
   }
 
   return (
@@ -189,7 +203,7 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
                       </Link>
                     </Button>
                     <ActionMenu label={`Opciones de ${capture.pageTitle || capture.sourceUrl}`}>
-                      {(close) => (
+                      {() => (
                         <>
                           <DropdownMenuItem asChild>
                             <a href={`/captures/${capture.id}/raw`}>
@@ -201,21 +215,12 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
                               <ExternalLink aria-hidden="true" /> Abrir URL original
                             </a>
                           </DropdownMenuItem>
-                          <Form
-                            route="captures.destroy"
-                            routeParams={{ id: capture.id }}
-                            onSuccess={close}
+                          <DropdownMenuItem
+                            className="text-destructive focus:text-destructive"
+                            onSelect={() => setDeletingCapture(capture)}
                           >
-                            <DropdownMenuItem
-                              asChild
-                              onSelect={(e) => e.preventDefault()}
-                              className="text-destructive focus:text-destructive"
-                            >
-                              <button type="submit" className="w-full text-left">
-                                <Trash2 aria-hidden="true" /> Eliminar
-                              </button>
-                            </DropdownMenuItem>
-                          </Form>
+                            <Trash2 aria-hidden="true" /> Eliminar
+                          </DropdownMenuItem>
                         </>
                       )}
                     </ActionMenu>
@@ -245,17 +250,16 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
                         <ExternalLink className="size-3.5" aria-hidden="true" />
                       </a>
                     </Button>
-                    <Form route="captures.destroy" routeParams={{ id: capture.id }}>
-                      <Button
-                        type="submit"
-                        variant="destructive"
-                        size="icon"
-                        title="Eliminar"
-                        aria-label="Eliminar captura"
-                      >
-                        <Trash2 className="size-3.5" aria-hidden="true" />
-                      </Button>
-                    </Form>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      title="Eliminar"
+                      aria-label="Eliminar captura"
+                      onClick={() => setDeletingCapture(capture)}
+                    >
+                      <Trash2 className="size-3.5" aria-hidden="true" />
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -263,6 +267,20 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDeleteDialog
+        open={deletingCapture !== null}
+        onOpenChange={(open) => !open && setDeletingCapture(null)}
+        title="Eliminar captura"
+        description={
+          deletingCapture
+            ? `Se eliminará permanentemente la captura "${deletingCapture.pageTitle || deletingCapture.sourceUrl}". Esta acción no se puede deshacer.`
+            : ''
+        }
+        confirmLabel={isDeleting ? 'Eliminando…' : 'Eliminar captura'}
+        processing={isDeleting}
+        onConfirm={handleConfirmDelete}
+      />
     </Page>
   )
 }

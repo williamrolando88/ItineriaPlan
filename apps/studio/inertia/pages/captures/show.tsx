@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
-import { Form, Link } from '@adonisjs/inertia/react'
+import ConfirmDeleteDialog from '~/components/confirm_delete_dialog'
+import { Link } from '@adonisjs/inertia/react'
+import { router } from '@inertiajs/react'
 import { type InertiaProps } from '~/types'
 import { ArrowLeft, Download, ExternalLink, Trash2 } from 'lucide-react'
 import { formatDateTime, formatKb, PROVIDER_LABELS, STATUS_LABELS } from '~/lib/captures'
@@ -23,6 +26,17 @@ export type CaptureDetail = {
 }
 
 export default function CapturesShow({ capture }: InertiaProps<{ capture: CaptureDetail }>) {
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  const handleConfirmDelete = () => {
+    router.delete(`/captures/${capture.id}`, {
+      onStart: () => setIsDeleting(true),
+      onSuccess: () => setConfirmOpen(false),
+      onFinish: () => setIsDeleting(false),
+    })
+  }
+
   return (
     <Page
       title={capture.pageTitle || 'Detalle de captura'}
@@ -41,12 +55,15 @@ export default function CapturesShow({ capture }: InertiaProps<{ capture: Captur
               Descargar HTML
             </a>
           </Button>
-          <Form route="captures.destroy" routeParams={{ id: capture.id }}>
-            <Button type="submit" variant="destructive" size="sm">
-              <Trash2 className="size-3.5" aria-hidden="true" />
-              Eliminar
-            </Button>
-          </Form>
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            onClick={() => setConfirmOpen(true)}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            Eliminar
+          </Button>
         </div>
       }
     >
@@ -129,6 +146,16 @@ export default function CapturesShow({ capture }: InertiaProps<{ capture: Captur
           </CardContent>
         </Card>
       </div>
+
+      <ConfirmDeleteDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Eliminar captura"
+        description={`Se eliminará permanentemente la captura "${capture.pageTitle || capture.sourceUrl}". Esta acción no se puede deshacer.`}
+        confirmLabel={isDeleting ? 'Eliminando…' : 'Eliminar captura'}
+        processing={isDeleting}
+        onConfirm={handleConfirmDelete}
+      />
     </Page>
   )
 }
