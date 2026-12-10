@@ -1,11 +1,17 @@
 import type { Locale } from "../i18n/translations";
 
 export interface ContactChannel {
-  id: "email" | "whatsapp" | "video";
+  id: "email" | "whatsapp" | "social";
   label: string;
   value: string;
   href?: string;
   note: string;
+}
+
+export interface SocialLink {
+  label: string;
+  handle: string;
+  href: string;
 }
 
 export const CONTACT_INFO = {
@@ -13,6 +19,12 @@ export const CONTACT_INFO = {
   whatsapp: "+593 96 322 1335",
   whatsappHref: "https://wa.me/593963221335",
 } as const;
+
+export const SOCIAL_LINKS: SocialLink[] = [
+  { label: "Instagram", handle: "@itineriaplan", href: "https://instagram.com" },
+  { label: "Facebook", handle: "ItineriaPlan", href: "https://facebook.com" },
+  { label: "X", handle: "@itineriaplan", href: "https://x.com" },
+];
 
 const CHANNEL_COPY: Record<Locale, ContactChannel[]> = {
   en: [
@@ -31,10 +43,10 @@ const CHANNEL_COPY: Record<Locale, ContactChannel[]> = {
       note: "Mon–Sat · 9:00–19:00",
     },
     {
-      id: "video",
-      label: "Video call",
-      value: "20-min consultation",
-      note: "By appointment",
+      id: "social",
+      label: "Social",
+      value: "Follow our routes",
+      note: "Dispatches & new stays",
     },
   ],
   es: [
@@ -53,10 +65,10 @@ const CHANNEL_COPY: Record<Locale, ContactChannel[]> = {
       note: "Lun–Sáb · 9:00–19:00",
     },
     {
-      id: "video",
-      label: "Videollamada",
-      value: "Sesión de 20 min",
-      note: "Con cita previa",
+      id: "social",
+      label: "Redes sociales",
+      value: "Sigue nuestras rutas",
+      note: "Guías y nuevos destinos",
     },
   ],
 };

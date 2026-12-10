@@ -18,10 +18,5 @@ declare module '@adonisjs/inertia/types' {
     'dashboard': ExtractProps<(typeof import('../../inertia/pages/dashboard.tsx'))['default']>
     'errors/not_found': ExtractProps<(typeof import('../../inertia/pages/errors/not_found.tsx'))['default']>
     'errors/server_error': ExtractProps<(typeof import('../../inertia/pages/errors/server_error.tsx'))['default']>
-    'projects/index': ExtractProps<(typeof import('../../inertia/pages/projects/index.tsx'))['default']>
-    'projects/preview': ExtractProps<(typeof import('../../inertia/pages/projects/preview.tsx'))['default']>
-    'projects/proposal_show': ExtractProps<(typeof import('../../inertia/pages/projects/proposal_show.tsx'))['default']>
-    'projects/show': ExtractProps<(typeof import('../../inertia/pages/projects/show.tsx'))['default']>
-    'projects/travelers': ExtractProps<(typeof import('../../inertia/pages/projects/travelers.tsx'))['default']>
   }
 }

@@ -4,8 +4,9 @@ import { createRoot } from 'react-dom/client'
 import { TuyauProvider } from '@adonisjs/inertia/react'
 import { resolvePageComponent } from '@adonisjs/inertia/helpers'
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react'
+import { getCopy } from '~/i18n'
 
-const appName = import.meta.env.VITE_APP_NAME || 'ItineriaPlan Studio'
+const appName = import.meta.env.VITE_APP_NAME || getCopy().common.brandName
 
 createInertiaApp({
   title: (title) => (title ? `${title} - ${appName}` : appName),

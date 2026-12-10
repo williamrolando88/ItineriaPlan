@@ -4,24 +4,28 @@ import { usePage } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import FlashToasts from '~/components/flash_toasts'
 import ThemeToggle from '~/components/theme_toggle'
+import { Button } from '~/components/ui/button'
+import { getCopy } from '~/i18n'
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   const { props } = usePage()
+  const t = getCopy().nav
+
   return (
     <>
-      <header className="header header--floating">
-        <div className="header__inner">
+      <header className="absolute inset-x-0 top-0 z-10 py-5">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 sm:px-8">
           <Logo size={28} />
-          <div className="header__right">
+          <div className="flex items-center gap-2.5">
             <ThemeToggle />
             {props.user ? (
-              <Link route="dashboard" className="btn btn--primary btn--sm">
-                Dashboard
-              </Link>
+              <Button asChild size="sm">
+                <Link route="dashboard">{t.dashboard}</Link>
+              </Button>
             ) : (
-              <Link route="session.create" className="btn btn--ghost btn--sm">
-                Sign in
-              </Link>
+              <Button asChild variant="ghost" size="sm">
+                <Link route="session.create">{t.signIn}</Link>
+              </Button>
             )}
           </div>
         </div>

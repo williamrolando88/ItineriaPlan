@@ -18,10 +18,20 @@ export default function FlashToasts() {
   return (
     <Toaster
       position="top-center"
-      toastOptions={{ unstyled: true }}
+      toastOptions={{
+        unstyled: true,
+        classNames: {
+          toast:
+            'flex w-full items-start gap-3 rounded-lg border border-border bg-card px-4 py-3.5 text-card-foreground shadow-lg',
+          content: 'flex min-w-0 flex-1 flex-col gap-1',
+          title: 'text-sm font-semibold leading-snug text-foreground',
+          description: 'text-[13px] leading-relaxed text-muted-foreground',
+          icon: 'mt-0.5 inline-flex size-4.5 shrink-0 items-center justify-center',
+        },
+      }}
       icons={{
-        success: <CircleCheck size={18} strokeWidth={1.8} />,
-        error: <CircleAlert size={18} strokeWidth={1.8} />,
+        success: <CircleCheck className="size-4.5 text-brand" strokeWidth={1.8} />,
+        error: <CircleAlert className="size-4.5 text-destructive" strokeWidth={1.8} />,
       }}
     />
   )
