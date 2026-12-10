@@ -6,14 +6,32 @@ import { Link } from '@adonisjs/inertia/react'
 import { router } from '@inertiajs/react'
 import { type InertiaProps } from '~/types'
 import { ArrowLeft, Download, ExternalLink, Trash2 } from 'lucide-react'
-import { formatDateTime, formatKb, PROVIDER_LABELS, STATUS_LABELS } from '~/lib/captures'
+import {
+  CAPTURE_TYPE_LABELS,
+  formatDateTime,
+  formatKb,
+  PROVIDER_LABELS,
+  STATUS_LABELS,
+} from '~/lib/captures'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
 import { getCopy } from '~/i18n'
 
+export type CapturePageDetail = {
+  id: string
+  position: number
+  sourceUrl: string
+  pageTitle: string | null
+  htmlBytes: number
+  capturedAt: string
+  rawHtmlPreview: string
+  isPreviewTruncated: boolean
+}
+
 export type CaptureDetail = {
   id: string
+  captureType: string
   sourceUrl: string
   provider: string
   pageTitle: string | null
@@ -22,8 +40,7 @@ export type CaptureDetail = {
   capturedAt: string
   processedAt: string | null
   createdAt: string
-  rawHtmlPreview: string
-  isPreviewTruncated: boolean
+  pages: CapturePageDetail[]
 }
 
 export default function CapturesShow({ capture }: InertiaProps<{ capture: CaptureDetail }>) {
@@ -51,12 +68,14 @@ export default function CapturesShow({ capture }: InertiaProps<{ capture: Captur
               {common.back}
             </Link>
           </Button>
-          <Button asChild variant="secondary" size="sm" className="flex-1 sm:flex-initial">
-            <a href={`/captures/${capture.id}/raw`}>
-              <Download className="size-3.5" aria-hidden="true" />
-              {t.downloadHtml}
-            </a>
-          </Button>
+          {capture.pages.length === 1 && (
+            <Button asChild variant="secondary" size="sm" className="flex-1 sm:flex-initial">
+              <a href={`/captures/${capture.id}/raw`}>
+                <Download className="size-3.5" aria-hidden="true" />
+                {t.downloadHtml}
+              </a>
+            </Button>
+          )}
           <Button
             type="button"
             variant="destructive"
@@ -75,7 +94,13 @@ export default function CapturesShow({ capture }: InertiaProps<{ capture: Captur
             <CardTitle>{t.metadataTitle}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[13px] font-medium text-muted-foreground">{t.typeLabel}</span>
+                <div>
+                  <Badge>{CAPTURE_TYPE_LABELS[capture.captureType] ?? capture.captureType}</Badge>
+                </div>
+              </div>
               <div className="flex flex-col gap-1.5">
                 <span className="text-[13px] font-medium text-muted-foreground">
                   {t.providerLabel}
@@ -104,25 +129,19 @@ export default function CapturesShow({ capture }: InertiaProps<{ capture: Captur
               </div>
               <div className="flex flex-col gap-1">
                 <span className="text-[13px] font-medium text-muted-foreground">
+                  {t.pagesCountLabel}
+                </span>
+                <span className="text-sm text-foreground tabular-nums">
+                  {t.pagesBadge(capture.pages.length)}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-[13px] font-medium text-muted-foreground">
                   {t.cleanSizeLabel}
                 </span>
                 <span className="font-mono text-sm text-foreground tabular-nums">
                   {formatKb(capture.htmlBytes)}
                 </span>
-              </div>
-              <div className="flex flex-col gap-1 sm:col-span-2">
-                <span className="text-[13px] font-medium text-muted-foreground">
-                  {t.sourceUrlLabel}
-                </span>
-                <a
-                  href={capture.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1.5 break-all text-sm text-brand underline decoration-border underline-offset-4 hover:text-brand-hover md:min-h-0"
-                >
-                  {capture.sourceUrl}
-                  <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
-                </a>
               </div>
             </div>
           </CardContent>
@@ -132,27 +151,61 @@ export default function CapturesShow({ capture }: InertiaProps<{ capture: Captur
           <CardHeader>
             <CardTitle>{t.capturedHtmlTitle}</CardTitle>
           </CardHeader>
-          <CardContent>
-            <details>
-              <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-foreground md:min-h-0 md:py-0">
-                {t.viewCleanHtml(formatKb(capture.htmlBytes))}
-              </summary>
-              {capture.isPreviewTruncated && (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {t.truncatedPreviewNotice}{' '}
-                  <a
-                    href={`/captures/${capture.id}/raw`}
-                    className="text-brand underline underline-offset-4"
-                  >
-                    {t.downloadHtml}
-                  </a>{' '}
-                  {t.truncatedPreviewSuffix}
-                </p>
-              )}
-              <pre className="mt-3 max-h-130 overflow-x-auto rounded-md border border-border bg-background p-3 font-mono text-xs text-foreground">
-                {capture.rawHtmlPreview}
-              </pre>
-            </details>
+          <CardContent className="flex flex-col divide-y divide-border">
+            {capture.pages.map((page) => {
+              const rawUrl =
+                page.position === 1
+                  ? `/captures/${capture.id}/raw`
+                  : `/captures/${capture.id}/raw?page=${page.position}`
+
+              return (
+                <div key={page.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge>{t.pageHeading(page.position)}</Badge>
+                        <strong className="truncate text-sm font-semibold text-foreground">
+                          {page.pageTitle || page.sourceUrl}
+                        </strong>
+                      </div>
+                      <a
+                        href={page.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center gap-1.5 break-all text-xs text-brand underline decoration-border underline-offset-4 hover:text-brand-hover md:min-h-0"
+                      >
+                        {page.sourceUrl}
+                        <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+                      </a>
+                    </div>
+                    <Button asChild variant="secondary" size="sm">
+                      <a href={rawUrl}>
+                        <Download className="size-3.5" aria-hidden="true" />
+                        {t.downloadHtml}
+                      </a>
+                    </Button>
+                  </div>
+
+                  <details>
+                    <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-foreground md:min-h-0 md:py-0">
+                      {t.viewCleanHtml(formatKb(page.htmlBytes))}
+                    </summary>
+                    {page.isPreviewTruncated && (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {t.truncatedPreviewNotice}{' '}
+                        <a href={rawUrl} className="text-brand underline underline-offset-4">
+                          {t.downloadHtml}
+                        </a>{' '}
+                        {t.truncatedPreviewSuffix}
+                      </p>
+                    )}
+                    <pre className="mt-3 max-h-130 overflow-x-auto rounded-md border border-border bg-background p-3 font-mono text-xs text-foreground">
+                      {page.rawHtmlPreview}
+                    </pre>
+                  </details>
+                </div>
+              )
+            })}
           </CardContent>
         </Card>
       </div>

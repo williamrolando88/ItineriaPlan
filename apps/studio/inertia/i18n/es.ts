@@ -67,6 +67,10 @@ export const es = {
     nextPage: 'Siguiente',
     detailFallbackTitle: 'Detalle de captura',
     metadataTitle: 'Metadatos',
+    typeLabel: 'Tipo',
+    pagesCountLabel: 'Páginas',
+    pagesBadge: (count: number) => (count === 1 ? '1 página' : `${count} páginas`),
+    pageHeading: (position: number) => `Página ${position}`,
     providerLabel: 'Proveedor',
     statusLabel: 'Estado',
     capturedAtLabel: 'Fecha de captura',
@@ -76,6 +80,10 @@ export const es = {
     viewCleanHtml: (size: string) => `Ver HTML limpio (${size})`,
     truncatedPreviewNotice: 'Vista previa truncada a los primeros 120,000 caracteres. Usa',
     truncatedPreviewSuffix: 'para obtener el archivo completo.',
+    captureTypes: {
+      LODGING: 'Hospedaje',
+      OTHER: 'Otro',
+    } as Record<string, string>,
     providers: {
       AIRBNB: 'Airbnb',
       BOOKING: 'Booking',

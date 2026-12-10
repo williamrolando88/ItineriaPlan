@@ -17,7 +17,13 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { formatDateTime, formatKb, PROVIDER_LABELS, STATUS_LABELS } from '~/lib/captures'
+import {
+  CAPTURE_TYPE_LABELS,
+  formatDateTime,
+  formatKb,
+  PROVIDER_LABELS,
+  STATUS_LABELS,
+} from '~/lib/captures'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
@@ -29,10 +35,12 @@ import { getCopy } from '~/i18n'
 
 export type CaptureListItem = {
   id: string
+  captureType: string
   sourceUrl: string
   provider: string
   pageTitle: string | null
   htmlBytes: number
+  pagesCount: number
   status: string
   capturedAt: string
   createdAt: string
@@ -231,6 +239,9 @@ export default function CapturesIndex({
                     className="flex min-w-0 flex-1 flex-col gap-1.5 p-4 pb-2 sm:pb-4"
                   >
                     <div className="flex flex-wrap items-center gap-2">
+                      <Badge>
+                        {CAPTURE_TYPE_LABELS[capture.captureType] ?? capture.captureType}
+                      </Badge>
                       <Badge>{PROVIDER_LABELS[capture.provider] ?? capture.provider}</Badge>
                       <Badge variant={capture.status === 'captured' ? 'brand' : 'default'}>
                         {STATUS_LABELS[capture.status] ?? capture.status}
@@ -241,6 +252,7 @@ export default function CapturesIndex({
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
                       <span>{formatDateTime(capture.capturedAt)}</span>
+                      <span>{t.pagesBadge(capture.pagesCount)}</span>
                       <span className="font-mono">{formatKb(capture.htmlBytes)}</span>
                       <span className="max-w-full truncate sm:max-w-105">{capture.sourceUrl}</span>
                     </div>

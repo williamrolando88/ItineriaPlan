@@ -46,9 +46,34 @@ export class LodgingOptionSchema extends BaseModel {
   declare totalCurrency: string
 }
 
+export class PageCapturePageSchema extends BaseModel {
+  static $columns = ['capturedAt', 'createdAt', 'htmlBytes', 'id', 'pageCaptureId', 'pageTitle', 'position', 'rawHtml', 'sourceUrl'] as const
+  $columns = PageCapturePageSchema.$columns
+  @column.dateTime()
+  declare capturedAt: DateTime
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare htmlBytes: number
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare pageCaptureId: string
+  @column()
+  declare pageTitle: string | null
+  @column()
+  declare position: number
+  @column()
+  declare rawHtml: string
+  @column()
+  declare sourceUrl: string
+}
+
 export class PageCaptureSchema extends BaseModel {
-  static $columns = ['capturedAt', 'createdAt', 'extractedData', 'htmlBytes', 'id', 'pageTitle', 'processedAt', 'provider', 'rawHtml', 'sourceUrl', 'status'] as const
+  static $columns = ['captureType', 'capturedAt', 'createdAt', 'extractedData', 'htmlBytes', 'id', 'pageTitle', 'processedAt', 'provider', 'sourceUrl', 'status'] as const
   $columns = PageCaptureSchema.$columns
+  @column()
+  declare captureType: string
   @column.dateTime()
   declare capturedAt: DateTime
   @column.dateTime({ autoCreate: true })
@@ -65,8 +90,6 @@ export class PageCaptureSchema extends BaseModel {
   declare processedAt: DateTime | null
   @column()
   declare provider: string
-  @column()
-  declare rawHtml: string
   @column()
   declare sourceUrl: string
   @column()

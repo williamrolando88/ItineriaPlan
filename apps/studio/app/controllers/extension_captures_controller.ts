@@ -1,8 +1,16 @@
 import { DateTime } from 'luxon'
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
 import PageCapture from '#models/page_capture'
+import PageCapturePage from '#models/page_capture_page'
 import { createPageCaptureValidator } from '#validators/page_capture'
 import { detectProvider } from '#services/provider_detector'
+
+function parseCapturedAt(raw?: string | null): DateTime {
+  if (!raw) return DateTime.utc()
+  const parsed = DateTime.fromISO(raw)
+  return parsed.isValid ? parsed.toUTC() : DateTime.utc()
+}
 
 export default class ExtensionCapturesController {
   async ping({ response }: HttpContext) {
@@ -11,27 +19,53 @@ export default class ExtensionCapturesController {
 
   async store({ request, response }: HttpContext) {
     const payload = await request.validateUsing(createPageCaptureValidator)
-    const parsedDate = payload.capturedAt ? DateTime.fromISO(payload.capturedAt) : null
-    const capturedAt = parsedDate?.isValid ? parsedDate.toUTC() : DateTime.utc()
+    const captureType = payload.captureType ?? 'LODGING'
 
-    const provider = detectProvider(payload.url)
-    const htmlBytes = Buffer.byteLength(payload.html, 'utf8')
+    const normalizedPages = payload.pages.map((page, index) => ({
+      position: index + 1,
+      sourceUrl: page.url,
+      pageTitle: page.pageTitle ?? null,
+      rawHtml: page.html,
+      htmlBytes: Buffer.byteLength(page.html, 'utf8'),
+      capturedAt: parseCapturedAt(page.capturedAt),
+    }))
 
-    const capture = await PageCapture.create({
-      sourceUrl: payload.url,
-      provider,
-      pageTitle: payload.pageTitle ?? null,
-      rawHtml: payload.html,
-      htmlBytes,
-      status: 'captured',
-      capturedAt,
+    const firstPage = normalizedPages[0]
+    const provider = detectProvider(firstPage.sourceUrl)
+    const totalHtmlBytes = normalizedPages.reduce((sum, page) => sum + page.htmlBytes, 0)
+
+    const capture = await db.transaction(async (trx) => {
+      const created = await PageCapture.create(
+        {
+          captureType,
+          sourceUrl: firstPage.sourceUrl,
+          provider,
+          pageTitle: firstPage.pageTitle,
+          htmlBytes: totalHtmlBytes,
+          status: 'captured',
+          capturedAt: firstPage.capturedAt,
+        },
+        { client: trx }
+      )
+
+      await PageCapturePage.createMany(
+        normalizedPages.map((page) => ({
+          pageCaptureId: created.id,
+          ...page,
+        })),
+        { client: trx }
+      )
+
+      return created
     })
 
     return response.created({
       id: capture.id,
+      captureType: capture.captureType,
       provider: capture.provider,
       status: capture.status,
       htmlBytes: capture.htmlBytes,
+      pagesCount: normalizedPages.length,
     })
   }
 }

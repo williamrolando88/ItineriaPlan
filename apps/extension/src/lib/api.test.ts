@@ -32,19 +32,23 @@ describe('extension API client', () => {
     expect(netFail).toEqual({ ok: false, error: 'No se pudo conectar con Studio.' })
   })
 
-  it('sends capture payload with Accept/Authorization headers and builds studioCaptureUrl', async () => {
+  it('sends multi-page capture payload with Accept/Authorization headers and builds studioCaptureUrl', async () => {
     let seenUrl = ''
     let seenHeaders: Record<string, string> = {}
+    let seenBody: unknown = null
 
     mockFetch(async (input, init) => {
       seenUrl = String(input)
       seenHeaders = (init?.headers ?? {}) as Record<string, string>
+      seenBody = init?.body ? JSON.parse(String(init.body)) : null
       return new Response(
         JSON.stringify({
           id: 'cap-123',
+          captureType: 'LODGING',
           provider: 'BOOKING',
           status: 'captured',
           htmlBytes: 420,
+          pagesCount: 2,
         }),
         { status: 201 }
       )
@@ -53,23 +57,53 @@ describe('extension API client', () => {
     const result = await sendCapture(
       { studioUrl: 'https://studio.itineriaplan.com///', apiKey: 'secret-key' },
       {
-        url: 'https://www.booking.com/hotel/1',
-        pageTitle: 'Hotel Test',
-        html: '<html></html>',
-        capturedAt: '2026-12-08T12:00:00.000Z',
+        captureType: 'LODGING',
+        pages: [
+          {
+            url: 'https://www.booking.com/hotel/1',
+            pageTitle: 'Hotel Test',
+            html: '<html></html>',
+            capturedAt: '2026-12-08T12:00:00.000Z',
+          },
+          {
+            url: 'https://www.booking.com/checkout/1',
+            pageTitle: 'Checkout',
+            html: '<html><body>$100</body></html>',
+            capturedAt: '2026-12-08T12:01:00.000Z',
+          },
+        ],
       }
     )
 
     expect(seenUrl).toBe('https://studio.itineriaplan.com/api/extension/captures')
     expect(seenHeaders.Accept).toBe('application/json')
     expect(seenHeaders.Authorization).toBe('Bearer secret-key')
+    expect(seenBody).toEqual({
+      captureType: 'LODGING',
+      pages: [
+        {
+          url: 'https://www.booking.com/hotel/1',
+          pageTitle: 'Hotel Test',
+          html: '<html></html>',
+          capturedAt: '2026-12-08T12:00:00.000Z',
+        },
+        {
+          url: 'https://www.booking.com/checkout/1',
+          pageTitle: 'Checkout',
+          html: '<html><body>$100</body></html>',
+          capturedAt: '2026-12-08T12:01:00.000Z',
+        },
+      ],
+    })
     expect(result).toEqual({
       ok: true,
       data: {
         id: 'cap-123',
+        captureType: 'LODGING',
         provider: 'BOOKING',
         status: 'captured',
         htmlBytes: 420,
+        pagesCount: 2,
         studioCaptureUrl: 'https://studio.itineriaplan.com/captures/cap-123',
       },
     })
