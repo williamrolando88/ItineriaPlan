@@ -19,23 +19,15 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           </div>
 
           <p className="auth__quote">
-            Auth, kept intentionally minimal so you can build it your way.
+            Curaduría de viajes, proveedores y propuestas de alojamiento en un solo lugar.
           </p>
 
           <div>
-            <div className="pitch__t">Looking for production-ready auth?</div>
+            <div className="pitch__t">ItineriaPlan Studio</div>
             <p className="pitch__p">
-              Check out Feature packs, production-ready full-stack components from the creator of
-              AdonisJS.
+              Organiza proyectos, captura alojamientos desde Chrome y arma itinerarios listos para
+              compartir con tus viajeros.
             </p>
-            <a
-              className="il pitch__a"
-              href="https://plus.adonisjs.com/feature-packs"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Explore Feature packs →
-            </a>
           </div>
         </aside>
       </div>

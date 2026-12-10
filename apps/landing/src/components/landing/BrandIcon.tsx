@@ -1,11 +1,14 @@
-import { Flame } from "lucide-react";
-
 export function BrandIcon({ className = "size-9" }: { className?: string }) {
   return (
     <span
-      className={`grid place-items-center rounded-full border border-ink/25 bg-ink/10 ${className}`}
+      className={`inline-flex overflow-hidden rounded-full border border-ink/20 bg-surface ${className}`}
     >
-      <Flame className="size-5 text-brand-accent" aria-hidden="true" />
+      <img
+        src="/icon.svg"
+        alt=""
+        aria-hidden="true"
+        className="size-full object-cover"
+      />
     </span>
   );
 }

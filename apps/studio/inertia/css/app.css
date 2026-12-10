@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AdonisJS Starter Kit
+   ItineriaPlan Studio Theme
    Tokens are the only thing you need to touch to re-theme.
    ========================================================================== */
 
@@ -8,19 +8,24 @@
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   --serif: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
 
-  --paper: #f5f5f6;
-  --card: #ffffff;
-  --ink: #0a0a0b;
-  --ink-2: #2a2c30;
-  --muted: #6b6f76;
-  --subtle: #a4a8af;
-  --line: #ededee;
-  --line-2: #dddfe2;
-  --btn: #0a0a0b;
-  --btn-fg: #ffffff;
-  --ring: rgba(10, 10, 11, 0.13);
+  --brand: #306349;
+  --brand-hover: #3c7357;
+  --brand-accent: #58816e;
+
+  --paper: #f4f1de;
+  --card: #fbf9ee;
+  --ink: #2c2f33;
+  --ink-2: #43474c;
+  --muted: #656a70;
+  --subtle: #8b9094;
+  --line: #e5e1cc;
+  --line-2: #d6d1b8;
+  --btn: var(--brand);
+  --btn-hover: var(--brand-hover);
+  --btn-fg: #f4f1de;
+  --ring: rgba(48, 99, 73, 0.22);
   --field: #ffffff;
-  --ok: #18794e;
+  --ok: #306349;
 
   --r: 8px;
   --r-lg: 14px;
@@ -28,19 +33,24 @@
 }
 
 :root[data-theme='dark'] {
-  --paper: #08080a;
-  --card: #111114;
-  --ink: #ededee;
-  --ink-2: #c4c6ca;
-  --muted: #8b8f97;
-  --subtle: #585c64;
-  --line: #1e1f23;
-  --line-2: #2c2e33;
-  --btn: #ededee;
-  --btn-fg: #0a0a0b;
-  --ring: rgba(237, 237, 238, 0.14);
-  --field: #0c0c0f;
-  --ok: #3ecf8e;
+  --brand: #58816e;
+  --brand-hover: #6d9884;
+  --brand-accent: #7ea894;
+
+  --paper: #121714;
+  --card: #19201c;
+  --ink: #f4f1de;
+  --ink-2: #d7d4c3;
+  --muted: #98a29c;
+  --subtle: #6b756f;
+  --line: #242e28;
+  --line-2: #313f37;
+  --btn: #306349;
+  --btn-hover: #3c7357;
+  --btn-fg: #f4f1de;
+  --ring: rgba(126, 168, 148, 0.24);
+  --field: #141a17;
+  --ok: #7ea894;
   color-scheme: dark;
 }
 
@@ -77,8 +87,8 @@ input {
   font: inherit;
 }
 ::selection {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--brand);
+  color: var(--btn-fg);
 }
 
 /* --- type helpers --- */
@@ -126,7 +136,7 @@ input {
   color: var(--btn-fg);
 }
 .btn--primary:hover {
-  opacity: 0.88;
+  background: var(--btn-hover);
 }
 .btn--secondary {
   background: var(--card);
@@ -189,7 +199,7 @@ input {
 }
 .field__input:focus {
   outline: none;
-  border-color: var(--ink);
+  border-color: var(--brand);
   box-shadow: 0 0 0 3px var(--ring);
 }
 .field__input:-webkit-autofill,
@@ -651,7 +661,7 @@ input {
   right: 0;
   bottom: -1px;
   height: 2px;
-  background: var(--ink);
+  background: var(--brand);
 }
 .app-main {
   min-height: calc(100vh - 108px);
@@ -787,7 +797,7 @@ input {
   background: var(--card);
   display: grid;
   place-items: center;
-  color: var(--subtle);
+  color: var(--brand);
 }
 .empty h1 {
   font-family: var(--serif);
