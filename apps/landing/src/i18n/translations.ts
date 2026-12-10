@@ -77,7 +77,12 @@ export interface Copy {
     travelersLabel: string;
     tierLabel: string;
     tiers: string[];
+    emailLabel: string;
+    emailPlaceholder: string;
+    whatsappLabel: string;
+    whatsappPlaceholder: string;
     submitCta: string;
+    submittedNotice: string;
     accessEyebrow: string;
     accessHeading: string;
     accessSubtitle: string;
@@ -90,6 +95,7 @@ export interface Copy {
     eyebrow: string;
     heading: string;
     subtitle: string;
+    ratingAria: string;
     items: ReviewItem[];
   };
   footer: {
@@ -147,7 +153,7 @@ export const COPY: Record<Locale, Copy> = {
       eyebrow: "TAILORED PROCESS",
       heading: "How your trip comes together",
       subtitle:
-        "Every journey is built from scratch around your pace, dates, and budget tier.",
+        "Every itinerary is crafted from scratch around your tastes, pace, and dates.",
       pricingNote:
         "Market rates shift daily—we quote live availability so you never pay inflated static markups.",
       steps: [
@@ -187,9 +193,15 @@ export const COPY: Record<Locale, Copy> = {
       datesLabel: "Approximate dates",
       datesPlaceholder: "e.g. Oct 2026 · Flexible 10 days",
       travelersLabel: "Travelers",
-      tierLabel: "Comfort tier",
+      tierLabel: "Travel style",
       tiers: ["Essential", "Boutique", "Luxury"],
+      emailLabel: "Contact email",
+      emailPlaceholder: "you@example.com",
+      whatsappLabel: "WhatsApp",
+      whatsappPlaceholder: "+1 555 019 2834",
       submitCta: "Request custom quote",
+      submittedNotice:
+        "Inquiry ready—send us a quick message via WhatsApp or email below with these details for immediate live pricing.",
       accessEyebrow: "CLIENT PORTAL",
       accessHeading: "Open your itinerary or quote",
       accessSubtitle:
@@ -204,6 +216,7 @@ export const COPY: Record<Locale, Copy> = {
       heading: "Crafted for real journeys",
       subtitle:
         "What travelers say about planning custom routes and live quotes with ItineriaPlan.",
+      ratingAria: "5 out of 5 stars",
       items: [
         {
           quote:
@@ -236,7 +249,7 @@ export const COPY: Record<Locale, Copy> = {
       eyebrow: "DIRECT CONCIERGE",
       heading: "Talk with a travel designer",
       subtitle:
-        "Prefer WhatsApp, email, or a quick discovery call? Reach us directly to start your custom route.",
+        "Prefer WhatsApp, email, or following our latest routes? Reach us directly to start your custom trip.",
     },
   },
   es: {
@@ -279,7 +292,7 @@ export const COPY: Record<Locale, Copy> = {
       eyebrow: "PROCESO A MEDIDA",
       heading: "Cómo armamos tu viaje",
       subtitle:
-        "Cada itinerario se diseña desde cero según tu ritmo, fechas y nivel de viaje.",
+        "Cada itinerario se diseña desde cero según tus gustos, ritmo y fechas.",
       pricingNote:
         "Las tarifas del mercado cambian a diario; cotizamos con disponibilidad real para no inflar precios fijos.",
       steps: [
@@ -319,9 +332,15 @@ export const COPY: Record<Locale, Copy> = {
       datesLabel: "Fechas aproximadas",
       datesPlaceholder: "Ej. Oct 2026 · 10 días flexibles",
       travelersLabel: "Viajeros",
-      tierLabel: "Nivel de experiencia",
+      tierLabel: "Estilo de viaje",
       tiers: ["Esencial", "Boutique", "Luxury"],
+      emailLabel: "Correo de contacto",
+      emailPlaceholder: "tu@correo.com",
+      whatsappLabel: "WhatsApp",
+      whatsappPlaceholder: "+593 99 123 4567",
       submitCta: "Solicitar cotización",
+      submittedNotice:
+        "Solicitud lista: escríbenos por WhatsApp o correo abajo para enviarte tu cotización en vivo.",
       accessEyebrow: "PORTAL DE CLIENTES",
       accessHeading: "Abre tu itinerario o cotización",
       accessSubtitle:
@@ -336,6 +355,7 @@ export const COPY: Record<Locale, Copy> = {
       heading: "Diseñado para viajes reales",
       subtitle:
         "Lo que cuentan nuestros viajeros sobre planear rutas y cotizaciones a medida.",
+      ratingAria: "5 de 5 estrellas",
       items: [
         {
           quote:
@@ -368,7 +388,7 @@ export const COPY: Record<Locale, Copy> = {
       eyebrow: "ASESORÍA DIRECTA",
       heading: "Habla con un diseñador de viajes",
       subtitle:
-        "¿Prefieres WhatsApp, correo o una llamada rápida? Escríbenos directo para empezar tu ruta a medida.",
+        "¿Prefieres WhatsApp, correo o seguir nuestras rutas? Escríbenos directo para empezar tu viaje a medida.",
     },
   },
 };

@@ -22,6 +22,7 @@ export function Navbar({ links = NAV_LINKS, locale = "en", isSubpage = false }: 
   const quoteHref = isSubpage ? `${getHomeBase(locale)}#quote` : "#quote";
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedNav, setSelectedNav] = useState<string | null>(null);
+  const [isSolid, setIsSolid] = useState(isSubpage);
   const reduceMotion = useReducedMotion();
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
@@ -32,6 +33,26 @@ export function Navbar({ links = NAV_LINKS, locale = "en", isSubpage = false }: 
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (isSubpage) {
+      setIsSolid(true);
+      return;
+    }
+
+    const updateScrollState = () => {
+      const heroThreshold = Math.max(360, window.innerHeight * 0.72);
+      setIsSolid(window.scrollY > heroThreshold);
+    };
+
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+    window.addEventListener("resize", updateScrollState, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+    };
+  }, [isSubpage]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -64,10 +85,22 @@ export function Navbar({ links = NAV_LINKS, locale = "en", isSubpage = false }: 
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-linear-to-b from-surface/80 to-transparent px-6 py-6 md:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-10">
+      <header
+        className={`fixed inset-x-0 top-0 z-30 flex items-center justify-between px-6 transition-colors duration-300 md:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-10 ${
+          isSolid
+            ? "border-b border-border bg-surface py-4"
+            : "bg-linear-to-b from-surface/85 to-transparent py-6"
+        }`}
+      >
         <a
           href={homeHref}
-          className="flex items-center gap-2.5 justify-self-start text-sm font-black tracking-[0.2em]"
+          onClick={(e) => {
+            if (!isSubpage) {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+            }
+          }}
+          className="flex items-center gap-2.5 justify-self-start text-sm font-black tracking-[0.2em] text-ink"
           aria-label={t.homeAria}
         >
           <BrandIcon />
@@ -75,7 +108,7 @@ export function Navbar({ links = NAV_LINKS, locale = "en", isSubpage = false }: 
         </a>
 
         <nav
-          className="hidden items-center gap-10 justify-self-center text-sm font-medium text-ink/70 md:flex"
+          className="hidden items-center gap-10 justify-self-center text-sm font-medium text-ink-secondary md:flex"
           aria-label={t.mainAria}
         >
           {links.map((link) => (
@@ -88,7 +121,7 @@ export function Navbar({ links = NAV_LINKS, locale = "en", isSubpage = false }: 
         <div className="flex items-center gap-3 justify-self-end">
           <a
             href={itineraryHref}
-            className="hidden text-xs font-semibold text-ink/75 transition hover:text-ink lg:inline-block"
+            className="hidden text-xs font-semibold text-ink-secondary transition hover:text-ink lg:inline-block"
           >
             {t.myItinerary}
           </a>
@@ -101,13 +134,13 @@ export function Navbar({ links = NAV_LINKS, locale = "en", isSubpage = false }: 
           <a
             href={otherHref}
             aria-label={`Switch language to ${otherLocale.toUpperCase()}`}
-            className="inline-flex items-center gap-1 rounded-full border border-ink/20 bg-ink/10 px-3 py-1.5 text-[11px] font-bold tracking-wider transition hover:bg-ink/20"
+            className="inline-flex items-center gap-1 rounded-full border border-border-strong bg-surface-elevated/80 px-3 py-1.5 text-[11px] font-bold tracking-wider transition hover:bg-surface-elevated"
           >
-            <span className={locale === "en" ? "text-ink underline underline-offset-4" : "text-ink/50"}>
+            <span className={locale === "en" ? "text-ink underline underline-offset-4" : "text-ink-muted"}>
               EN
             </span>
-            <span className="text-ink/35" aria-hidden="true">/</span>
-            <span className={locale === "es" ? "text-ink underline underline-offset-4" : "text-ink/50"}>
+            <span className="text-ink-subtle" aria-hidden="true">/</span>
+            <span className={locale === "es" ? "text-ink underline underline-offset-4" : "text-ink-muted"}>
               ES
             </span>
           </a>
@@ -119,7 +152,7 @@ export function Navbar({ links = NAV_LINKS, locale = "en", isSubpage = false }: 
             aria-expanded={menuOpen}
             aria-controls="mobile-nav-drawer"
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="grid size-10 place-items-center rounded-full border border-ink/25 bg-ink/10 transition hover:bg-ink/20 md:hidden"
+            className="grid size-10 place-items-center rounded-full border border-border-strong bg-surface-elevated/80 text-ink transition hover:bg-surface-elevated md:hidden"
           >
             {menuOpen ? (
               <X className="size-5" aria-hidden="true" />
@@ -139,7 +172,7 @@ export function Navbar({ links = NAV_LINKS, locale = "en", isSubpage = false }: 
             animate={{ opacity: 1, y: 0 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
             transition={{ duration: reduceMotion ? 0.1 : 0.2 }}
-            className="fixed right-6 top-20 z-30 flex w-max flex-col items-end gap-1 rounded-2xl border border-ink/15 bg-surface/90 p-3 text-right backdrop-blur-xl md:hidden"
+            className="fixed right-6 top-20 z-30 flex w-max flex-col items-end gap-1 rounded-2xl border border-border-strong bg-card/95 p-3 text-right shadow-lg backdrop-blur-xl md:hidden"
             aria-label={t.mobileAria}
           >
             {links.map((link) => {
@@ -160,8 +193,8 @@ export function Navbar({ links = NAV_LINKS, locale = "en", isSubpage = false }: 
                   }}
                   className={`block w-full rounded-lg px-4 py-2 text-sm font-medium transition-colors duration-200 ${
                     isSelected
-                      ? "bg-ink/20 text-ink"
-                      : "text-ink/80 hover:bg-ink/10 hover:text-ink"
+                      ? "bg-surface-elevated text-ink"
+                      : "text-ink-secondary hover:bg-surface-elevated/60 hover:text-ink"
                   }`}
                 >
                   {link.label}
@@ -171,7 +204,7 @@ export function Navbar({ links = NAV_LINKS, locale = "en", isSubpage = false }: 
             <a
               href={itineraryHref}
               onClick={() => setMenuOpen(false)}
-              className="block w-full rounded-lg px-4 py-2 text-sm font-medium text-ink/80 transition hover:bg-ink/10 hover:text-ink"
+              className="block w-full rounded-lg px-4 py-2 text-sm font-medium text-ink-secondary transition hover:bg-surface-elevated/60 hover:text-ink"
             >
               {t.myItinerary}
             </a>
