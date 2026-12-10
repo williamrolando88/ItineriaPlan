@@ -6,10 +6,5 @@
 export const controllers = {
   Captures: () => import('#controllers/captures_controller'),
   ExtensionCaptures: () => import('#controllers/extension_captures_controller'),
-  LodgingOptions: () => import('#controllers/lodging_options_controller'),
-  Projects: () => import('#controllers/projects_controller'),
-  Proposals: () => import('#controllers/proposals_controller'),
   Session: () => import('#controllers/session_controller'),
-  Stages: () => import('#controllers/stages_controller'),
-  Travelers: () => import('#controllers/travelers_controller'),
 }
