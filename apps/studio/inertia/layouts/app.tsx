@@ -8,7 +8,7 @@ import NavLink from '~/components/nav_link'
 import { Button } from '~/components/ui/button'
 
 const subnavLinkClass =
-  'relative inline-flex h-full shrink-0 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-transparent aria-[current=page]:after:bg-brand'
+  'relative inline-flex h-full shrink-0 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-transparent aria-[current=page]:after:bg-brand'
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
@@ -29,7 +29,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </header>
 
       <nav className="h-12 border-b border-border bg-card/80 backdrop-blur-xs print:hidden">
-        <div className="mx-auto flex h-full w-full max-w-6xl items-center gap-6 overflow-x-auto px-4 sm:px-8">
+        <div className="mx-auto flex h-full w-full max-w-6xl items-center gap-6 overflow-x-auto overflow-y-hidden px-4 sm:px-8">
           <NavLink route="dashboard" className={subnavLinkClass}>
             <House className="size-3.5" aria-hidden="true" />
             Dashboard
