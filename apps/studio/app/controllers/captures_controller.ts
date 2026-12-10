@@ -23,35 +23,42 @@ export default class CapturesController {
       : 'ALL'
     const status = (CAPTURE_STATUSES as readonly string[]).includes(rawStatus) ? rawStatus : 'ALL'
 
-    const query = PageCapture.query()
-      .select(
-        'id',
-        'sourceUrl',
-        'provider',
-        'pageTitle',
-        'htmlBytes',
-        'status',
-        'capturedAt',
-        'createdAt'
-      )
-      .orderBy('createdAt', 'desc')
+    const buildQuery = () => {
+      const query = PageCapture.query()
+        .select(
+          'id',
+          'sourceUrl',
+          'provider',
+          'pageTitle',
+          'htmlBytes',
+          'status',
+          'capturedAt',
+          'createdAt'
+        )
+        .orderBy('createdAt', 'desc')
 
-    if (q) {
-      const pattern = `%${escapeLikePattern(q)}%`
-      query.where((sub) => {
-        sub.whereILike('page_title', pattern).orWhereILike('source_url', pattern)
-      })
+      if (q) {
+        const pattern = `%${escapeLikePattern(q)}%`
+        query.where((sub) => {
+          sub.whereILike('page_title', pattern).orWhereILike('source_url', pattern)
+        })
+      }
+
+      if (provider !== 'ALL') {
+        query.where('provider', provider)
+      }
+
+      if (status !== 'ALL') {
+        query.where('status', status)
+      }
+
+      return query
     }
 
-    if (provider !== 'ALL') {
-      query.where('provider', provider)
+    let paginator = await buildQuery().paginate(page, CAPTURES_PER_PAGE)
+    if (paginator.lastPage >= 1 && page > paginator.lastPage) {
+      paginator = await buildQuery().paginate(paginator.lastPage, CAPTURES_PER_PAGE)
     }
-
-    if (status !== 'ALL') {
-      query.where('status', status)
-    }
-
-    const paginator = await query.paginate(page, CAPTURES_PER_PAGE)
 
     return inertia.render('captures/index', {
       captures: {

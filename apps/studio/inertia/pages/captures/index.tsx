@@ -70,15 +70,21 @@ export default function CapturesIndex({
 }>) {
   const { common, captures: t, confirmDelete } = getCopy()
   const [query, setQuery] = useState(filters.q)
+  const [prevFilterQ, setPrevFilterQ] = useState(filters.q)
   const [deletingCapture, setDeletingCapture] = useState<CaptureListItem | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  if (filters.q !== prevFilterQ) {
+    setPrevFilterQ(filters.q)
+    setQuery(filters.q)
+  }
 
   useEffect(() => {
     return () => {
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
     }
-  }, [])
+  }, [filters.q])
 
   const visitWithFilters = (next: Partial<CapturesFilters>, page = 1) => {
     const merged: CapturesFilters = {

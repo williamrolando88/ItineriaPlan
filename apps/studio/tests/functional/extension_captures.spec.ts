@@ -270,6 +270,12 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
     assert.equal(page2.props.captures.meta.currentPage, 2)
     assert.lengthOf(page2.props.captures.data, 2)
 
+    // Out-of-range page clamps to lastPage instead of returning empty data
+    const outOfRangePage = await fetchInertia('/captures?page=99')
+    assert.equal(outOfRangePage.props.captures.meta.currentPage, 2)
+    assert.equal(outOfRangePage.props.captures.meta.lastPage, 2)
+    assert.lengthOf(outOfRangePage.props.captures.data, 2)
+
     // Search q matches page_title or source_url case-insensitively
     const byUrl = await fetchInertia('/captures?q=KIOTO-LOFT')
     assert.equal(byUrl.props.captures.meta.total, 1)
