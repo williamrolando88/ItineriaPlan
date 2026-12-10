@@ -20,6 +20,40 @@ function getBaseUrl() {
   return `http://${host}:${addr.port}`
 }
 
+function createSessionRequester(baseUrl: string) {
+  const cookies = new Map<string, string>()
+  return async (
+    method: string,
+    path: string,
+    body?: Record<string, unknown>,
+    extraHeaders?: Record<string, string>
+  ) => {
+    const headers: Record<string, string> = { ...extraHeaders }
+    if (cookies.size > 0) {
+      headers.cookie = [...cookies.entries()].map(([k, v]) => `${k}=${v}`).join('; ')
+    }
+    const xsrf = cookies.get('XSRF-TOKEN')
+    if (xsrf && method !== 'GET' && method !== 'HEAD') {
+      headers['x-xsrf-token'] = decodeURIComponent(xsrf)
+    }
+    if (body !== undefined) {
+      headers['content-type'] = 'application/json'
+    }
+    const res = await fetch(`${baseUrl}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      redirect: 'manual',
+    })
+    for (const raw of res.headers.getSetCookie()) {
+      const [pair] = raw.split(';')
+      const eq = pair.indexOf('=')
+      if (eq > 0) cookies.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim())
+    }
+    return res
+  }
+}
+
 test.group('Extension captures API and Studio /captures routes', (group) => {
   group.each.setup(() => testUtils.db().truncate())
 
@@ -126,32 +160,7 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
     })
 
     // Log in via session cookie
-    const cookies = new Map<string, string>()
-    const req = async (method: string, path: string, body?: Record<string, unknown>) => {
-      const headers: Record<string, string> = {}
-      if (cookies.size > 0) {
-        headers.cookie = [...cookies.entries()].map(([k, v]) => `${k}=${v}`).join('; ')
-      }
-      const xsrf = cookies.get('XSRF-TOKEN')
-      if (xsrf && method !== 'GET' && method !== 'HEAD') {
-        headers['x-xsrf-token'] = decodeURIComponent(xsrf)
-      }
-      if (body !== undefined) {
-        headers['content-type'] = 'application/json'
-      }
-      const res = await fetch(`${baseUrl}${path}`, {
-        method,
-        headers,
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-        redirect: 'manual',
-      })
-      for (const raw of res.headers.getSetCookie()) {
-        const [pair] = raw.split(';')
-        const eq = pair.indexOf('=')
-        if (eq > 0) cookies.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim())
-      }
-      return res
-    }
+    const req = createSessionRequester(baseUrl)
 
     await req('GET', '/login')
     const loginRes = await req('POST', '/login', {
@@ -179,5 +188,96 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
     const deleteRes = await req('DELETE', `/captures/${capture.id}`)
     assert.equal(deleteRes.status, 302)
     assert.isNull(await PageCapture.find(capture.id))
+  })
+
+  test('supports server-side search, provider/status filters, and pagination on /captures', async ({
+    assert,
+  }) => {
+    const baseUrl = getBaseUrl()
+    await User.create({
+      fullName: 'Operadora',
+      email: 'ops@itineriaplan.test',
+      password: 'secret-password-123',
+    })
+
+    const baseTime = DateTime.utc(2026, 12, 1, 12, 0, 0)
+    for (let i = 1; i <= 21; i++) {
+      await PageCapture.create({
+        sourceUrl: `https://www.booking.com/hotel/es/item-${i}.html`,
+        provider: 'BOOKING',
+        pageTitle: `Hotel Madrid ${i}`,
+        rawHtml: '<html><body><main>Hotel</main></body></html>',
+        htmlBytes: 44,
+        status: i === 21 ? 'processed' : 'captured',
+        capturedAt: baseTime.plus({ minutes: i }),
+      })
+    }
+
+    await PageCapture.create({
+      sourceUrl: 'https://www.airbnb.com/rooms/kioto-loft-99',
+      provider: 'AIRBNB',
+      pageTitle: 'Loft con terraza',
+      rawHtml: '<html><body><main>Loft</main></body></html>',
+      htmlBytes: 43,
+      status: 'captured',
+      capturedAt: baseTime.plus({ minutes: 30 }),
+    })
+
+    const req = createSessionRequester(baseUrl)
+
+    await req('GET', '/login')
+    await req('POST', '/login', {
+      email: 'ops@itineriaplan.test',
+      password: 'secret-password-123',
+    })
+
+    type CapturesInertiaPayload = {
+      props: {
+        captures: {
+          data: Array<{ pageTitle: string | null; provider: string; status: string }>
+          meta: { total: number; perPage: number; currentPage: number; lastPage: number }
+        }
+        filters: { q: string; provider: string; status: string }
+      }
+    }
+
+    const initRes = await req('GET', '/captures')
+    const initHtml = await initRes.text()
+    const versionMatch = initHtml.match(/<script[^>]*data-page="app"[^>]*>([\s\S]*?)<\/script>/)
+    assert.isNotNull(versionMatch)
+    const initialPage = JSON.parse(versionMatch![1]) as {
+      version: string
+    }
+
+    const fetchInertia = async (path: string) => {
+      const res = await req('GET', path, undefined, {
+        'x-inertia': 'true',
+        'x-inertia-version': initialPage.version,
+      })
+      assert.equal(res.status, 200)
+      return (await res.json()) as CapturesInertiaPayload
+    }
+
+    // Page 1 returns 20 items out of 22 total, page 2 returns remaining 2
+    const page1 = await fetchInertia('/captures')
+    assert.equal(page1.props.captures.meta.total, 22)
+    assert.equal(page1.props.captures.meta.perPage, 20)
+    assert.equal(page1.props.captures.meta.currentPage, 1)
+    assert.equal(page1.props.captures.meta.lastPage, 2)
+    assert.lengthOf(page1.props.captures.data, 20)
+
+    const page2 = await fetchInertia('/captures?page=2')
+    assert.equal(page2.props.captures.meta.currentPage, 2)
+    assert.lengthOf(page2.props.captures.data, 2)
+
+    // Search q matches page_title or source_url case-insensitively
+    const byUrl = await fetchInertia('/captures?q=KIOTO-LOFT')
+    assert.equal(byUrl.props.captures.meta.total, 1)
+    assert.equal(byUrl.props.captures.data[0].pageTitle, 'Loft con terraza')
+
+    // Provider + status filter
+    const filtered = await fetchInertia('/captures?provider=BOOKING&status=processed')
+    assert.equal(filtered.props.captures.meta.total, 1)
+    assert.equal(filtered.props.captures.data[0].pageTitle, 'Hotel Madrid 21')
   })
 })

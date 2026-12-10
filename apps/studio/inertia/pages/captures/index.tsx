@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 import ActionMenu from '~/components/action_menu'
@@ -6,7 +6,17 @@ import ConfirmDeleteDialog from '~/components/confirm_delete_dialog'
 import { Link } from '@adonisjs/inertia/react'
 import { router } from '@inertiajs/react'
 import { type InertiaProps } from '~/types'
-import { Download, ExternalLink, Eye, Inbox, Search, Trash2, X } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  Eye,
+  Inbox,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { formatDateTime, formatKb, PROVIDER_LABELS, STATUS_LABELS } from '~/lib/captures'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
@@ -27,30 +37,72 @@ export type CaptureListItem = {
   createdAt: string
 }
 
-export default function CapturesIndex({ captures }: InertiaProps<{ captures: CaptureListItem[] }>) {
-  const [query, setQuery] = useState('')
-  const [provider, setProvider] = useState('ALL')
-  const [status, setStatus] = useState('ALL')
+export type CapturesPaginationMeta = {
+  total: number
+  perPage: number
+  currentPage: number
+  lastPage: number
+}
+
+export type CapturesFilters = {
+  q: string
+  provider: string
+  status: string
+}
+
+function buildQueryParams(filters: CapturesFilters, page: number) {
+  const params: Record<string, string | number> = {}
+  const trimmedQ = filters.q.trim()
+  if (trimmedQ) params.q = trimmedQ
+  if (filters.provider !== 'ALL') params.provider = filters.provider
+  if (filters.status !== 'ALL') params.status = filters.status
+  if (page > 1) params.page = page
+  return params
+}
+
+export default function CapturesIndex({
+  captures,
+  filters,
+}: InertiaProps<{
+  captures: { data: CaptureListItem[]; meta: CapturesPaginationMeta }
+  filters: CapturesFilters
+}>) {
+  const [query, setQuery] = useState(filters.q)
   const [deletingCapture, setDeletingCapture] = useState<CaptureListItem | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const filteredCaptures = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return captures.filter((c) => {
-      if (provider !== 'ALL' && c.provider !== provider) return false
-      if (status !== 'ALL' && c.status !== status) return false
-      if (!q) return true
-      return (
-        (c.pageTitle?.toLowerCase().includes(q) ?? false) || c.sourceUrl.toLowerCase().includes(q)
-      )
+  useEffect(() => {
+    return () => {
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
+    }
+  }, [])
+
+  const visitWithFilters = (next: Partial<CapturesFilters>, page = 1) => {
+    const merged: CapturesFilters = {
+      q: next.q ?? query.trim(),
+      provider: next.provider ?? filters.provider,
+      status: next.status ?? filters.status,
+    }
+    router.get('/captures', buildQueryParams(merged, page), {
+      preserveState: true,
+      replace: true,
     })
-  }, [captures, query, provider, status])
+  }
 
-  const hasFilters = query.trim() !== '' || provider !== 'ALL' || status !== 'ALL'
+  const handleQueryChange = (value: string) => {
+    setQuery(value)
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
+    searchTimerRef.current = setTimeout(() => {
+      visitWithFilters({ q: value.trim() }, 1)
+    }, 300)
+  }
+
+  const hasFilters = filters.q !== '' || filters.provider !== 'ALL' || filters.status !== 'ALL'
   const resetFilters = () => {
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
     setQuery('')
-    setProvider('ALL')
-    setStatus('ALL')
+    visitWithFilters({ q: '', provider: 'ALL', status: 'ALL' }, 1)
   }
 
   const handleConfirmDelete = () => {
@@ -63,6 +115,8 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
     })
   }
 
+  const { data, meta } = captures
+
   return (
     <Page
       title="Capturas"
@@ -71,10 +125,7 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
       <Card>
         <CardHeader className="gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>
-              Últimas capturas ({filteredCaptures.length}
-              {hasFilters ? ` de ${captures.length}` : ''})
-            </CardTitle>
+            <CardTitle>Últimas capturas ({meta.total})</CardTitle>
             {hasFilters && (
               <Button type="button" variant="ghost" size="sm" onClick={resetFilters}>
                 <X className="size-3.5" aria-hidden="true" />
@@ -83,7 +134,7 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
             )}
           </div>
 
-          {captures.length > 0 && (
+          {(meta.total > 0 || hasFilters) && (
             <div className="grid gap-2.5 sm:grid-cols-[1fr_13rem_10.5rem]">
               <div className="relative">
                 <Label htmlFor="captures-search" className="sr-only">
@@ -97,7 +148,7 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
                   id="captures-search"
                   type="search"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => handleQueryChange(e.target.value)}
                   placeholder="Buscar por título o URL…"
                   className="pl-9"
                 />
@@ -109,8 +160,8 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
                 </Label>
                 <Select
                   id="captures-provider"
-                  value={provider}
-                  onChange={(e) => setProvider(e.target.value)}
+                  value={filters.provider}
+                  onChange={(e) => visitWithFilters({ provider: e.target.value }, 1)}
                 >
                   <option value="ALL">Todos los proveedores</option>
                   {Object.entries(PROVIDER_LABELS).map(([value, label]) => (
@@ -127,8 +178,8 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
                 </Label>
                 <Select
                   id="captures-status"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
+                  value={filters.status}
+                  onChange={(e) => visitWithFilters({ status: e.target.value }, 1)}
                 >
                   <option value="ALL">Todos los estados</option>
                   {Object.entries(STATUS_LABELS).map(([value, label]) => (
@@ -142,8 +193,8 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
           )}
         </CardHeader>
 
-        <CardContent>
-          {captures.length === 0 ? (
+        <CardContent className="flex flex-col gap-4">
+          {meta.total === 0 && !hasFilters ? (
             <div className="flex flex-col items-center gap-3 rounded-md border border-dashed border-border bg-background/40 px-6 py-10 text-center">
               <div className="grid size-12 place-items-center rounded-lg border border-brand/25 bg-brand/10 text-brand">
                 <Inbox className="size-5" aria-hidden="true" />
@@ -157,7 +208,7 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
                 </p>
               </div>
             </div>
-          ) : filteredCaptures.length === 0 ? (
+          ) : data.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-md border border-border bg-background/40 px-6 py-8 text-center">
               <p className="text-sm text-muted-foreground">
                 Ninguna captura coincide con los filtros actuales.
@@ -168,7 +219,7 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
             </div>
           ) : (
             <div className="flex flex-col gap-2.5">
-              {filteredCaptures.map((capture) => (
+              {data.map((capture) => (
                 <div
                   key={capture.id}
                   className="flex flex-col gap-2 rounded-md border border-border bg-background/50 transition-colors hover:border-brand/50 hover:bg-card sm:flex-row sm:items-center sm:justify-between sm:gap-3"
@@ -263,6 +314,36 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {meta.lastPage > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              <span className="text-xs text-muted-foreground tabular-nums">
+                Página {meta.currentPage} de {meta.lastPage}
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={meta.currentPage <= 1}
+                  onClick={() => visitWithFilters({}, meta.currentPage - 1)}
+                >
+                  <ChevronLeft className="size-3.5" aria-hidden="true" />
+                  Anterior
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={meta.currentPage >= meta.lastPage}
+                  onClick={() => visitWithFilters({}, meta.currentPage + 1)}
+                >
+                  Siguiente
+                  <ChevronRight className="size-3.5" aria-hidden="true" />
+                </Button>
+              </div>
             </div>
           )}
         </CardContent>

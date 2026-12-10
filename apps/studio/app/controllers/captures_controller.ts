@@ -1,11 +1,29 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import PageCapture from '#models/page_capture'
+import PageCapture, { CAPTURE_STATUSES } from '#models/page_capture'
+import { PLATFORM_TYPES } from '#types/lodging'
 
 const RAW_PREVIEW_CHAR_LIMIT = 120_000
+const CAPTURES_PER_PAGE = 20
+
+function escapeLikePattern(value: string): string {
+  return value.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_')
+}
 
 export default class CapturesController {
-  async index({ inertia }: HttpContext) {
-    const captures = await PageCapture.query()
+  async index({ request, inertia }: HttpContext) {
+    const qs = request.qs()
+    const q = typeof qs.q === 'string' ? qs.q.trim() : ''
+    const rawProvider = typeof qs.provider === 'string' ? qs.provider.trim() : ''
+    const rawStatus = typeof qs.status === 'string' ? qs.status.trim() : ''
+    const parsedPage = Number.parseInt(String(qs.page ?? '1'), 10)
+    const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1
+
+    const provider = (PLATFORM_TYPES as readonly string[]).includes(rawProvider)
+      ? rawProvider
+      : 'ALL'
+    const status = (CAPTURE_STATUSES as readonly string[]).includes(rawStatus) ? rawStatus : 'ALL'
+
+    const query = PageCapture.query()
       .select(
         'id',
         'sourceUrl',
@@ -17,19 +35,48 @@ export default class CapturesController {
         'createdAt'
       )
       .orderBy('createdAt', 'desc')
-      .limit(50)
+
+    if (q) {
+      const pattern = `%${escapeLikePattern(q)}%`
+      query.where((sub) => {
+        sub.whereILike('page_title', pattern).orWhereILike('source_url', pattern)
+      })
+    }
+
+    if (provider !== 'ALL') {
+      query.where('provider', provider)
+    }
+
+    if (status !== 'ALL') {
+      query.where('status', status)
+    }
+
+    const paginator = await query.paginate(page, CAPTURES_PER_PAGE)
 
     return inertia.render('captures/index', {
-      captures: captures.map((capture) => ({
-        id: capture.id,
-        sourceUrl: capture.sourceUrl,
-        provider: capture.provider,
-        pageTitle: capture.pageTitle,
-        htmlBytes: capture.htmlBytes,
-        status: capture.status,
-        capturedAt: capture.capturedAt.toISO()!,
-        createdAt: capture.createdAt.toISO()!,
-      })),
+      captures: {
+        data: paginator.all().map((capture) => ({
+          id: capture.id,
+          sourceUrl: capture.sourceUrl,
+          provider: capture.provider,
+          pageTitle: capture.pageTitle,
+          htmlBytes: capture.htmlBytes,
+          status: capture.status,
+          capturedAt: capture.capturedAt.toISO()!,
+          createdAt: capture.createdAt.toISO()!,
+        })),
+        meta: {
+          total: paginator.total,
+          perPage: paginator.perPage,
+          currentPage: paginator.currentPage,
+          lastPage: paginator.lastPage,
+        },
+      },
+      filters: {
+        q,
+        provider,
+        status,
+      },
     })
   }
 
