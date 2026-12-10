@@ -1,19 +1,27 @@
 import type { CleanHtmlResult } from './clean_html'
+import type { CaptureType } from './draft'
 import { normalizeStudioUrl, type ExtensionSettings } from './settings'
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string }
 
+export type CapturePayload = {
+  captureType: CaptureType
+  pages: CleanHtmlResult[]
+}
+
 export type CaptureResponse = {
   id: string
+  captureType: CaptureType
   provider: string
   status: string
   htmlBytes: number
+  pagesCount: number
   studioCaptureUrl: string
 }
 
 function mapHttpError(status: number, fallback: string): string {
   if (status === 401 || status === 403) return 'Clave API inválida.'
-  if (status === 413) return 'La página es demasiado grande para enviarse.'
+  if (status === 413) return 'La captura es demasiado grande para enviarse.'
   if (status === 422) return 'Datos inválidos al enviar la captura.'
   return `${fallback} (HTTP ${status}).`
 }
@@ -62,7 +70,7 @@ export async function testConnection(settings: ExtensionSettings): Promise<ApiRe
 
 export async function sendCapture(
   settings: ExtensionSettings,
-  payload: CleanHtmlResult
+  payload: CapturePayload
 ): Promise<ApiResult<CaptureResponse>> {
   const baseUrl = normalizeStudioUrl(settings.studioUrl)
   const result = await requestStudio<Omit<CaptureResponse, 'studioCaptureUrl'>>(

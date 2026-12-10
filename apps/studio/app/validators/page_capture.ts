@@ -1,6 +1,7 @@
 import vine from '@vinejs/vine'
+import { CAPTURE_TYPES } from '#models/page_capture'
 
-export const createPageCaptureValidator = vine.create({
+const capturedPageSchema = vine.object({
   url: vine
     .string()
     .trim()
@@ -9,4 +10,9 @@ export const createPageCaptureValidator = vine.create({
   pageTitle: vine.string().trim().maxLength(300).nullable().optional(),
   html: vine.string().minLength(1),
   capturedAt: vine.string().trim().nullable().optional(),
+})
+
+export const createPageCaptureValidator = vine.create({
+  captureType: vine.enum(CAPTURE_TYPES).optional(),
+  pages: vine.array(capturedPageSchema).minLength(1).maxLength(10),
 })

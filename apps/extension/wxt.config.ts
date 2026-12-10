@@ -20,5 +20,13 @@ export default defineConfig({
       mode === 'production'
         ? ['https://studio.itineriaplan.com/*']
         : ['https://studio.itineriaplan.com/*', 'http://localhost:3333/*'],
+    commands: {
+      'capture-to-group': {
+        suggested_key: {
+          default: 'Alt+Shift+C',
+        },
+        description: 'Capturar página actual y agregarla al grupo',
+      },
+    },
   }),
 })

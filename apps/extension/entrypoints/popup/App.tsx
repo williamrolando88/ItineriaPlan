@@ -8,11 +8,25 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  Info,
+  Layers,
   Loader2,
+  Send,
   Settings,
+  Trash2,
+  X,
 } from 'lucide-react'
-import { extractCleanHtml } from '@/src/lib/clean_html'
 import { sendCapture, testConnection, type CaptureResponse } from '@/src/lib/api'
+import {
+  addPageToDraft,
+  captureTabHtml,
+  clearDraft,
+  DRAFT_STORAGE_KEY,
+  loadDraft,
+  removePageFromDraft,
+  syncBadge,
+  type CaptureDraft,
+} from '@/src/lib/draft'
 import {
   DEFAULT_STUDIO_URL,
   loadSettings,
@@ -29,8 +43,9 @@ type TabInfo = {
   isCapturable: boolean
 }
 
-type CaptureState =
+type ActionState =
   | { status: 'idle' }
+  | { status: 'capturing' }
   | { status: 'sending' }
   | { status: 'success'; result: CaptureResponse }
   | { status: 'error'; message: string }
@@ -56,6 +71,18 @@ function parseTabInfo(tab?: { id?: number; title?: string; url?: string }): TabI
   }
 }
 
+function getHostname(url: string): string {
+  try {
+    return new URL(url).hostname
+  } catch {
+    return url
+  }
+}
+
+function formatKb(html: string): string {
+  return `${(new TextEncoder().encode(html).length / 1024).toFixed(1)} KB`
+}
+
 export default function App() {
   const [loading, setLoading] = useState(true)
   const [view, setView] = useState<'main' | 'settings'>('main')
@@ -64,6 +91,8 @@ export default function App() {
     apiKey: '',
   })
   const [tab, setTab] = useState<TabInfo | null>(null)
+  const [draft, setDraft] = useState<CaptureDraft | null>(null)
+  const [shortcut, setShortcut] = useState<string>('Alt+Shift+C')
 
   const [formUrl, setFormUrl] = useState(DEFAULT_STUDIO_URL)
   const [formKey, setFormKey] = useState('')
@@ -74,23 +103,44 @@ export default function App() {
     text: string
   } | null>(null)
 
-  const [captureState, setCaptureState] = useState<CaptureState>({ status: 'idle' })
+  const [actionState, setActionState] = useState<ActionState>({ status: 'idle' })
 
   useEffect(() => {
     void (async () => {
-      const [loaded, tabs] = await Promise.all([
+      const [loaded, tabs, loadedDraft, commands] = await Promise.all([
         loadSettings(),
         browser.tabs.query({ active: true, currentWindow: true }),
+        loadDraft(),
+        browser.commands?.getAll?.().catch(() => []) ?? Promise.resolve([]),
       ])
       setSettings(loaded)
       setFormUrl(loaded.studioUrl)
       setFormKey(loaded.apiKey)
       setTab(parseTabInfo(tabs[0]))
+      setDraft(loadedDraft)
+      void syncBadge(loadedDraft?.pages.length ?? 0)
+
+      const captureCmd = commands.find((c) => c.name === 'capture-to-group')
+      if (captureCmd?.shortcut) {
+        setShortcut(captureCmd.shortcut)
+      }
+
       if (!loaded.apiKey) {
         setView('settings')
       }
       setLoading(false)
     })()
+
+    const onStorageChange = (
+      changes: Record<string, { newValue?: unknown }>,
+      areaName: string
+    ) => {
+      if (areaName !== 'local' || !(DRAFT_STORAGE_KEY in changes)) return
+      void loadDraft().then(setDraft)
+    }
+
+    browser.storage.onChanged.addListener(onStorageChange)
+    return () => browser.storage.onChanged.removeListener(onStorageChange)
   }, [])
 
   async function handleSaveSettings(event: FormEvent) {
@@ -128,39 +178,95 @@ export default function App() {
     setView('main')
   }
 
-  async function handleCapture() {
+  async function handleCaptureAndGroup() {
     if (!tab?.isCapturable) return
-    setCaptureState({ status: 'sending' })
+    setActionState({ status: 'capturing' })
 
     try {
-      const [injection] = await browser.scripting.executeScript({
-        target: { tabId: tab.id },
-        func: extractCleanHtml,
-      })
-
-      const payload = injection?.result
-      if (!payload?.html) {
-        setCaptureState({
+      const payload = await captureTabHtml(tab.id)
+      if (!payload) {
+        setActionState({
           status: 'error',
           message: 'No se pudo leer el contenido de la pestaña.',
         })
         return
       }
 
-      const res = await sendCapture(settings, payload)
-      if (!res.ok) {
-        setCaptureState({ status: 'error', message: res.error })
+      const nextDraft = await addPageToDraft(payload, 'LODGING')
+      setDraft(nextDraft)
+      setActionState({ status: 'idle' })
+    } catch {
+      setActionState({
+        status: 'error',
+        message: 'No se pudo capturar o guardar la página en el grupo.',
+      })
+    }
+  }
+
+  async function handleCaptureAndSend() {
+    if (!tab?.isCapturable) return
+    setActionState({ status: 'sending' })
+
+    try {
+      const payload = await captureTabHtml(tab.id)
+      if (!payload) {
+        setActionState({
+          status: 'error',
+          message: 'No se pudo leer el contenido de la pestaña.',
+        })
         return
       }
 
-      setCaptureState({ status: 'success', result: res.data })
+      const res = await sendCapture(settings, {
+        captureType: 'LODGING',
+        pages: [payload],
+      })
+      if (!res.ok) {
+        setActionState({ status: 'error', message: res.error })
+        return
+      }
+
+      setActionState({ status: 'success', result: res.data })
     } catch {
-      setCaptureState({
+      setActionState({
         status: 'error',
         message: 'No se pudo acceder a la pestaña actual.',
       })
     }
   }
+
+  async function handleSendGroup() {
+    if (!draft || draft.pages.length === 0) return
+    setActionState({ status: 'sending' })
+
+    const res = await sendCapture(settings, {
+      captureType: draft.captureType,
+      pages: draft.pages,
+    })
+    if (!res.ok) {
+      setActionState({ status: 'error', message: res.error })
+      return
+    }
+
+    await clearDraft()
+    setDraft(null)
+    setActionState({ status: 'success', result: res.data })
+  }
+
+  async function handleRemovePage(index: number) {
+    const next = await removePageFromDraft(index)
+    setDraft(next)
+    setActionState({ status: 'idle' })
+  }
+
+  async function handleDiscardGroup() {
+    await clearDraft()
+    setDraft(null)
+    setActionState({ status: 'idle' })
+  }
+
+  const isBusy = actionState.status === 'capturing' || actionState.status === 'sending'
+  const isGrouping = Boolean(draft && draft.pages.length > 0)
 
   if (loading) {
     return (
@@ -278,20 +384,24 @@ export default function App() {
             </div>
           )}
 
-          {captureState.status === 'success' && (
+          {actionState.status === 'success' && (
             <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
               <div className="flex items-center gap-1.5 font-medium">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
-                <span>¡Página capturada!</span>
+                <span>
+                  {actionState.result.pagesCount > 1
+                    ? `¡${actionState.result.pagesCount} páginas enviadas!`
+                    : '¡Página capturada!'}
+                </span>
               </div>
               <p className="text-[11px] text-emerald-700">
-                Proveedor: {captureState.result.provider} ·{' '}
-                {(captureState.result.htmlBytes / 1024).toFixed(1)} KB
+                Proveedor: {actionState.result.provider} ·{' '}
+                {(actionState.result.htmlBytes / 1024).toFixed(1)} KB
               </p>
               <button
                 type="button"
                 onClick={() =>
-                  void browser.tabs.create({ url: captureState.result.studioCaptureUrl })
+                  void browser.tabs.create({ url: actionState.result.studioCaptureUrl })
                 }
                 className="inline-flex items-center gap-1 font-medium text-emerald-900 underline"
               >
@@ -300,30 +410,148 @@ export default function App() {
             </div>
           )}
 
-          {captureState.status === 'error' && (
+          {actionState.status === 'error' && (
             <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
               <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>{captureState.message}</span>
+              <span>{actionState.message}</span>
             </div>
           )}
 
-          <button
-            type="button"
-            disabled={!tab?.isCapturable || captureState.status === 'sending'}
-            onClick={() => void handleCapture()}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-900 px-3 py-2.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {captureState.status === 'sending' ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Enviando…
-              </>
-            ) : (
-              <>
-                <Camera className="h-4 w-4" />
-                {captureState.status === 'error' ? 'Reintentar captura' : 'Capturar página'}
-              </>
-            )}
-          </button>
+          {isGrouping && draft ? (
+            <div className="space-y-2.5">
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5">
+                <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-emerald-900">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Layers className="h-3.5 w-3.5" />
+                    Grupo en curso ({draft.pages.length})
+                  </span>
+                </div>
+                <ul className="space-y-1">
+                  {draft.pages.map((page, index) => (
+                    <li
+                      key={`${page.capturedAt}-${index}`}
+                      className="flex items-center justify-between gap-2 rounded border border-emerald-200/80 bg-white px-2 py-1.5 text-[11px]"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium text-zinc-900">
+                          {index + 1}. {page.pageTitle || getHostname(page.url)}
+                        </p>
+                        <p className="truncate text-[10px] text-zinc-500">
+                          {getHostname(page.url)} · {formatKb(page.html)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleRemovePage(index)}
+                        className="rounded p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 disabled:opacity-50"
+                        title="Quitar página"
+                        aria-label={`Quitar página ${index + 1}`}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                disabled={!tab?.isCapturable || isBusy}
+                onClick={() => void handleCaptureAndGroup()}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-900 px-3 py-2.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {actionState.status === 'capturing' ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Capturando…
+                  </>
+                ) : (
+                  <>
+                    <Camera className="h-4 w-4" /> Capturar y agregar
+                  </>
+                )}
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void handleSendGroup()}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs font-medium text-zinc-900 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {actionState.status === 'sending' ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Enviando…
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-3.5 w-3.5" /> Enviar ({draft.pages.length})
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void handleDiscardGroup()}
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-xs font-medium text-zinc-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Descartar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={!tab?.isCapturable || isBusy}
+                onClick={() => void handleCaptureAndGroup()}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-900 px-3 py-2.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {actionState.status === 'capturing' ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Capturando…
+                  </>
+                ) : (
+                  <>
+                    <Layers className="h-4 w-4" /> Capturar y agrupar
+                  </>
+                )}
+              </button>
+
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  disabled={!tab?.isCapturable || isBusy}
+                  onClick={() => void handleCaptureAndSend()}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {actionState.status === 'sending' ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Enviando…
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-3.5 w-3.5" /> Capturar y enviar
+                    </>
+                  )}
+                </button>
+                <p className="flex items-start gap-1.5 px-0.5 text-[11px] leading-snug text-zinc-500">
+                  <Info className="mt-0.5 h-3 w-3 shrink-0" />
+                  <span>
+                    Solo para páginas que ya muestran toda la información y precio final en una
+                    sola vista.
+                  </span>
+                </p>
+              </div>
+            </div>
+          )}
+
+          <p className="border-t border-zinc-200 pt-2 text-center text-[11px] text-zinc-500">
+            Atajo para capturar:{' '}
+            <kbd className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-zinc-700">
+              {shortcut}
+            </kbd>
+          </p>
         </div>
       )}
     </div>

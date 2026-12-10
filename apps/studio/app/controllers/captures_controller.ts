@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import PageCapture, { CAPTURE_STATUSES } from '#models/page_capture'
+import PageCapturePage from '#models/page_capture_page'
 import { PLATFORM_TYPES } from '#types/lodging'
 
 const RAW_PREVIEW_CHAR_LIMIT = 120_000
@@ -27,6 +28,7 @@ export default class CapturesController {
       const query = PageCapture.query()
         .select(
           'id',
+          'captureType',
           'sourceUrl',
           'provider',
           'pageTitle',
@@ -35,6 +37,7 @@ export default class CapturesController {
           'capturedAt',
           'createdAt'
         )
+        .withCount('pages')
         .orderBy('createdAt', 'desc')
 
       if (q) {
@@ -64,10 +67,12 @@ export default class CapturesController {
       captures: {
         data: paginator.all().map((capture) => ({
           id: capture.id,
+          captureType: capture.captureType,
           sourceUrl: capture.sourceUrl,
           provider: capture.provider,
           pageTitle: capture.pageTitle,
           htmlBytes: capture.htmlBytes,
+          pagesCount: Number(capture.$extras.pages_count ?? 1),
           status: capture.status,
           capturedAt: capture.capturedAt.toISO()!,
           createdAt: capture.createdAt.toISO()!,
@@ -88,11 +93,15 @@ export default class CapturesController {
   }
 
   async show({ params, inertia }: HttpContext) {
-    const capture = await PageCapture.findOrFail(params.id)
+    const capture = await PageCapture.query()
+      .where('id', params.id)
+      .preload('pages', (query) => query.orderBy('position', 'asc'))
+      .firstOrFail()
 
     return inertia.render('captures/show', {
       capture: {
         id: capture.id,
+        captureType: capture.captureType,
         sourceUrl: capture.sourceUrl,
         provider: capture.provider,
         pageTitle: capture.pageTitle,
@@ -101,18 +110,37 @@ export default class CapturesController {
         capturedAt: capture.capturedAt.toISO()!,
         processedAt: capture.processedAt?.toISO() ?? null,
         createdAt: capture.createdAt.toISO()!,
-        rawHtmlPreview: capture.rawHtml.slice(0, RAW_PREVIEW_CHAR_LIMIT),
-        isPreviewTruncated: capture.rawHtml.length > RAW_PREVIEW_CHAR_LIMIT,
+        pages: capture.pages.map((page) => ({
+          id: page.id,
+          position: page.position,
+          sourceUrl: page.sourceUrl,
+          pageTitle: page.pageTitle,
+          htmlBytes: page.htmlBytes,
+          capturedAt: page.capturedAt.toISO()!,
+          rawHtmlPreview: page.rawHtml.slice(0, RAW_PREVIEW_CHAR_LIMIT),
+          isPreviewTruncated: page.rawHtml.length > RAW_PREVIEW_CHAR_LIMIT,
+        })),
       },
     })
   }
 
-  async raw({ params, response }: HttpContext) {
+  async raw({ params, request, response }: HttpContext) {
     const capture = await PageCapture.findOrFail(params.id)
+    const rawPos = Number.parseInt(String(request.qs().page ?? '1'), 10)
+    const position = Number.isFinite(rawPos) && rawPos >= 1 ? rawPos : 1
+
+    const page = await PageCapturePage.query()
+      .where('page_capture_id', capture.id)
+      .where('position', position)
+      .firstOrFail()
+
+    const filename =
+      position > 1 ? `capture-${capture.id}-p${position}.html` : `capture-${capture.id}.html`
+
     response.header('Content-Type', 'text/html; charset=utf-8')
-    response.header('Content-Disposition', `attachment; filename="capture-${capture.id}.html"`)
+    response.header('Content-Disposition', `attachment; filename="${filename}"`)
     response.header('Content-Security-Policy', "default-src 'none'; sandbox")
-    return response.send(capture.rawHtml)
+    return response.send(page.rawHtml)
   }
 
   async destroy({ params, session, response }: HttpContext) {

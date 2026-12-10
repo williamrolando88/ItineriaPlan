@@ -1,6 +1,8 @@
 import { getCopy } from '~/i18n'
 
-const { providers, statuses } = getCopy().captures
+const { captureTypes, providers, statuses } = getCopy().captures
+
+export const CAPTURE_TYPE_LABELS: Record<string, string> = captureTypes
 
 export const PROVIDER_LABELS: Record<string, string> = providers
 
