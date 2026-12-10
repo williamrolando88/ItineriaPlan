@@ -1,15 +1,39 @@
 @import "tailwindcss";
+@import "@itineriaplan/brand/tokens.css";
 
 @theme {
   --breakpoint-3xl: 90rem;
 
-  /* Brand & Surface Tokens — ItineriaPlan cream + forest green + charcoal */
-  --color-surface: #f4f1de;
-  --color-surface-elevated: #eae6cf;
-  --color-ink: #2c2f33;
-  --color-ink-inverse: #f4f1de;
-  --color-brand: #306349;
-  --color-brand-hover: #3c7357;
-  --color-brand-accent: #306349;
-  --color-star: #d97706;
+  /* Brand & Surface Tokens — mapped from @itineriaplan/brand */
+  --color-surface: var(--brand-surface);
+  --color-surface-elevated: var(--brand-surface-elevated);
+  --color-card: var(--brand-card);
+  --color-field: var(--brand-field);
+  --color-ink: var(--brand-ink);
+  --color-ink-secondary: var(--brand-ink-secondary);
+  --color-ink-muted: var(--brand-ink-muted);
+  --color-ink-subtle: var(--brand-ink-subtle);
+  --color-ink-inverse: var(--brand-ink-inverse);
+  --color-brand: var(--brand-primary);
+  --color-brand-hover: var(--brand-primary-hover);
+  --color-brand-accent: var(--brand-primary);
+  --color-star: var(--brand-star);
+  --color-border: var(--brand-border);
+  --color-border-strong: var(--brand-border-strong);
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5.5rem;
+  }
+
+  ::selection {
+    background: var(--brand-primary);
+    color: var(--brand-ink-inverse);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
 }

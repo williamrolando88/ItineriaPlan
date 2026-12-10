@@ -1,0 +1,76 @@
+/* ==========================================================================
+   ItineriaPlan Brand Tokens
+   Single source of truth for palette, typography, and radii.
+   ========================================================================== */
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+
+  /* Warm editorial surfaces (Light) */
+  --brand-surface: #f4f1de;
+  --brand-surface-elevated: #eae6cf;
+  --brand-card: #fbf9ee;
+
+  /* Charcoal ink scale (Light) */
+  --brand-ink: #2c2f33;
+  --brand-ink-secondary: #43474c;
+  --brand-ink-muted: #656a70;
+  --brand-ink-subtle: #8b9094;
+  --brand-ink-inverse: #f4f1de;
+
+  /* Forest green brand & semantic accents */
+  --brand-primary: #306349;
+  --brand-primary-hover: #3c7357;
+  --brand-accent: #58816e;
+  --brand-btn: #306349;
+  --brand-btn-hover: #3c7357;
+  --brand-btn-fg: #f4f1de;
+  --brand-star: #d97706;
+  --brand-danger: #c0392b;
+
+  /* Hairlines, fields, focus */
+  --brand-border: #e5e1cc;
+  --brand-border-strong: #d6d1b8;
+  --brand-field: #ffffff;
+  --brand-ring: rgba(48, 99, 73, 0.22);
+
+  /* Radii */
+  --brand-radius-sm: 6px;
+  --brand-radius: 8px;
+  --brand-radius-lg: 14px;
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  /* Forest-tinted surfaces (Dark) */
+  --brand-surface: #121714;
+  --brand-surface-elevated: #161d19;
+  --brand-card: #19201c;
+
+  /* Warm cream ink scale (Dark) */
+  --brand-ink: #f4f1de;
+  --brand-ink-secondary: #d7d4c3;
+  --brand-ink-muted: #98a29c;
+  --brand-ink-subtle: #6b756f;
+  --brand-ink-inverse: #f4f1de;
+
+  /* Lifted greens for dark text/link contrast; solid buttons stay grounded */
+  --brand-primary: #58816e;
+  --brand-primary-hover: #6d9884;
+  --brand-accent: #7ea894;
+  --brand-btn: #306349;
+  --brand-btn-hover: #3c7357;
+  --brand-btn-fg: #f4f1de;
+  --brand-danger: #e0685c;
+
+  /* Hairlines, fields, focus */
+  --brand-border: #242e28;
+  --brand-border-strong: #313f37;
+  --brand-field: #141a17;
+  --brand-ring: rgba(126, 168, 148, 0.24);
+
+  color-scheme: dark;
+}

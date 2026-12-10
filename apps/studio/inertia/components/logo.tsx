@@ -1,4 +1,5 @@
 import { Link } from '@adonisjs/inertia/react'
+import brandIconUrl from '@itineriaplan/brand/icon.svg'
 
 export default function Logo({ size = 28 }: { size?: number }) {
   return (
@@ -16,7 +17,7 @@ export default function Logo({ size = 28 }: { size?: number }) {
       }}
     >
       <img
-        src="/icon.svg"
+        src={brandIconUrl}
         alt=""
         width={size}
         height={size}
