@@ -7,6 +7,13 @@ import { Form, Link } from '@adonisjs/inertia/react'
 import { type InertiaProps } from '~/types'
 import { type ProjectHeaderDto } from './preview'
 import { Check, FolderOpen, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Badge } from '~/components/ui/badge'
+import { Button } from '~/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
+import { DropdownMenuItem } from '~/components/ui/dropdown_menu'
+import { Input } from '~/components/ui/input'
+import { Label } from '~/components/ui/label'
+import { Textarea } from '~/components/ui/textarea'
 
 type ProposalSummaryDto = {
   id: string
@@ -26,29 +33,35 @@ function ProposalFields({
   errors: Record<string, string | undefined>
 }) {
   return (
-    <div className="stack-sm">
-      <div className="field">
-        <label className="field__label">Número de habitaciones *</label>
-        <input
+    <div className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="proposal-rooms">Número de habitaciones *</Label>
+        <Input
+          id="proposal-rooms"
           name="roomsCount"
           type="number"
           min={1}
           max={50}
           defaultValue={defaults?.roomsCount ?? 1}
-          className="field__input"
+          aria-invalid={errors.roomsCount ? 'true' : 'false'}
           required
         />
-        {errors.roomsCount && <span className="field__error">{errors.roomsCount}</span>}
+        {errors.roomsCount && (
+          <span className="text-[12.5px] text-destructive">{errors.roomsCount}</span>
+        )}
       </div>
-      <div className="field">
-        <label className="field__label">Notas al pie (1 línea por viñeta)</label>
-        <textarea
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="proposal-notes">Notas al pie (1 línea por viñeta)</Label>
+        <Textarea
+          id="proposal-notes"
           name="notesText"
           defaultValue={defaults?.notes?.join('\n') ?? ''}
-          className="field__input"
           placeholder="Ej. Check-in desde las 15:00"
+          aria-invalid={errors.notesText ? 'true' : 'false'}
         />
-        {errors.notesText && <span className="field__error">{errors.notesText}</span>}
+        {errors.notesText && (
+          <span className="text-[12.5px] text-destructive">{errors.notesText}</span>
+        )}
       </div>
     </div>
   )
@@ -67,43 +80,50 @@ export default function ProjectShow({
 
   return (
     <ProjectShell project={project}>
-      <section className="panel">
-        <div className="section__header row-between">
-          <div>
-            <h2 className="section__title">Propuestas ({proposals.length})</h2>
-            <p className="section__description">Histórico de propuestas del proyecto</p>
+      <Card>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+          <div className="space-y-1">
+            <CardTitle>Propuestas ({proposals.length})</CardTitle>
+            <CardDescription>Histórico de propuestas del proyecto</CardDescription>
           </div>
-          <button
+          <Button
             type="button"
-            className="btn btn--primary btn--sm"
+            size="sm"
             onClick={() => {
               setEditingProposal(null)
               setIsCreateOpen(true)
             }}
           >
-            <Plus size={14} /> Nueva propuesta
-          </button>
-        </div>
+            <Plus className="size-3.5" aria-hidden="true" />
+            Nueva propuesta
+          </Button>
+        </CardHeader>
 
-        <div className="section__body">
+        <CardContent>
           {proposals.length === 0 ? (
-            <p className="field__hint">Todavía no hay propuestas creadas para este proyecto.</p>
+            <p className="text-pretty text-[13px] text-muted-foreground">
+              Todavía no hay propuestas creadas para este proyecto.
+            </p>
           ) : (
-            <div className="stack-sm">
+            <div className="flex flex-col gap-2.5">
               {proposals.map((p) => (
-                <div key={p.id} className="project-card">
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between gap-3 rounded-md border border-border bg-background/50 transition-colors hover:border-brand/50 hover:bg-card"
+                >
                   <Link
                     route="proposals.show"
                     routeParams={{ projectId: project.id, id: p.id }}
-                    className="project-card__link stack-sm"
-                    style={{ gap: 4 }}
+                    className="flex min-w-0 flex-1 flex-col gap-1.5 p-4"
                   >
-                    <div className="row-wrap">
-                      <FolderOpen size={15} />
-                      <strong>Propuesta v{p.version}</strong>
-                      {p.isActive && <span className="badge badge--ok">Activa</span>}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <FolderOpen className="size-4 text-brand" aria-hidden="true" />
+                      <strong className="text-sm font-semibold text-foreground">
+                        Propuesta v{p.version}
+                      </strong>
+                      {p.isActive && <Badge variant="brand">Activa</Badge>}
                     </div>
-                    <div className="row-wrap field__hint">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
                       <span>
                         {p.roomsCount} {p.roomsCount === 1 ? 'habitación' : 'habitaciones'}
                       </span>
@@ -115,7 +135,7 @@ export default function ProjectShow({
 
                   <ActionMenu
                     label={`Opciones de Propuesta v${p.version}`}
-                    className="project-card__actions"
+                    className="pr-3 shrink-0"
                   >
                     {(close) => (
                       <>
@@ -125,34 +145,27 @@ export default function ProjectShow({
                             routeParams={{ projectId: project.id, id: p.id }}
                             onSuccess={close}
                           >
-                            <button type="submit" className="menu-item" role="menuitem">
-                              <Check size={14} /> Marcar como activa
-                            </button>
+                            <DropdownMenuItem asChild onSelect={(e) => e.preventDefault()}>
+                              <button type="submit" className="w-full text-left">
+                                <Check aria-hidden="true" /> Marcar como activa
+                              </button>
+                            </DropdownMenuItem>
                           </Form>
                         )}
-                        <button
-                          type="button"
-                          className="menu-item"
-                          role="menuitem"
-                          onClick={() => {
-                            close()
+                        <DropdownMenuItem
+                          onSelect={() => {
                             setIsCreateOpen(false)
                             setEditingProposal(p)
                           }}
                         >
-                          <Pencil size={14} /> Editar
-                        </button>
-                        <button
-                          type="button"
-                          className="menu-item menu-item--danger"
-                          role="menuitem"
-                          onClick={() => {
-                            close()
-                            setDeletingProposal(p)
-                          }}
+                          <Pencil aria-hidden="true" /> Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onSelect={() => setDeletingProposal(p)}
                         >
-                          <Trash2 size={14} /> Eliminar
-                        </button>
+                          <Trash2 aria-hidden="true" /> Eliminar
+                        </DropdownMenuItem>
                       </>
                     )}
                   </ActionMenu>
@@ -160,8 +173,8 @@ export default function ProjectShow({
               ))}
             </div>
           )}
-        </div>
-      </section>
+        </CardContent>
+      </Card>
 
       <Modal open={isCreateOpen} title="Nueva propuesta" onClose={() => setIsCreateOpen(false)}>
         <Form
@@ -171,19 +184,21 @@ export default function ProjectShow({
           onSuccess={() => setIsCreateOpen(false)}
         >
           {({ errors, processing }) => (
-            <div className="stack-md">
+            <div className="flex flex-col gap-5">
               <ProposalFields errors={errors} />
-              <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
-                <button
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
                   type="button"
-                  className="btn btn--secondary btn--sm"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setIsCreateOpen(false)}
                 >
                   Cancelar
-                </button>
-                <button type="submit" className="btn btn--primary btn--sm" disabled={processing}>
-                  <Plus size={14} /> {processing ? 'Creando…' : 'Crear propuesta'}
-                </button>
+                </Button>
+                <Button type="submit" size="sm" disabled={processing}>
+                  <Plus className="size-3.5" aria-hidden="true" />
+                  {processing ? 'Creando…' : 'Crear propuesta'}
+                </Button>
               </div>
             </div>
           )}
@@ -205,19 +220,21 @@ export default function ProjectShow({
             onSuccess={() => setEditingProposal(null)}
           >
             {({ errors, processing }) => (
-              <div className="stack-md">
+              <div className="flex flex-col gap-5">
                 <ProposalFields defaults={editingProposal} errors={errors} />
-                <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
-                  <button
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
                     type="button"
-                    className="btn btn--secondary btn--sm"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setEditingProposal(null)}
                   >
                     Cancelar
-                  </button>
-                  <button type="submit" className="btn btn--primary btn--sm" disabled={processing}>
-                    <Check size={14} /> {processing ? 'Guardando…' : 'Guardar cambios'}
-                  </button>
+                  </Button>
+                  <Button type="submit" size="sm" disabled={processing}>
+                    <Check className="size-3.5" aria-hidden="true" />
+                    {processing ? 'Guardando…' : 'Guardar cambios'}
+                  </Button>
                 </div>
               </div>
             )}
@@ -231,29 +248,31 @@ export default function ProjectShow({
         onClose={() => setDeletingProposal(null)}
       >
         {deletingProposal && (
-          <div className="stack-md">
-            <p style={{ fontSize: 14, color: 'var(--ink-2)' }}>
+          <div className="flex flex-col gap-5">
+            <p className="text-sm leading-relaxed text-ink-secondary">
               Esta acción eliminará permanentemente la{' '}
               <strong>Propuesta v{deletingProposal.version}</strong> y todas sus etapas y opciones
               de alojamiento. Esta acción no se puede deshacer.
             </p>
-            <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
-              <button
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
                 type="button"
-                className="btn btn--secondary btn--sm"
+                variant="secondary"
+                size="sm"
                 onClick={() => setDeletingProposal(null)}
               >
                 Cancelar
-              </button>
+              </Button>
               <Form
                 route="proposals.destroy"
                 routeParams={{ projectId: project.id, id: deletingProposal.id }}
                 onSuccess={() => setDeletingProposal(null)}
               >
                 {({ processing }) => (
-                  <button type="submit" className="btn btn--danger btn--sm" disabled={processing}>
-                    <Trash2 size={14} /> {processing ? 'Eliminando…' : 'Eliminar propuesta'}
-                  </button>
+                  <Button type="submit" variant="destructive" size="sm" disabled={processing}>
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    {processing ? 'Eliminando…' : 'Eliminar propuesta'}
+                  </Button>
                 )}
               </Form>
             </div>

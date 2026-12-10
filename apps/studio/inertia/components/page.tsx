@@ -22,15 +22,21 @@ export default function Page({
   const hasHeader = !hideTitle || description || actions
 
   return (
-    <div className="page">
+    <div className="mx-auto flex w-full max-w-6xl flex-col px-4 py-8 sm:px-8 sm:py-10 print:max-w-none print:p-0">
       <Head title={title} />
       {hasHeader && (
-        <header className="page__header">
+        <header className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div>
-            {!hideTitle && <h1 className="page__title">{title}</h1>}
-            {description && <p className="page__description">{description}</p>}
+            {!hideTitle && (
+              <h1 className="text-2xl font-semibold tracking-tight leading-tight text-foreground">
+                {title}
+              </h1>
+            )}
+            {description && (
+              <p className="mt-1 text-pretty text-sm text-muted-foreground">{description}</p>
+            )}
           </div>
-          {actions && <div className="page__actions">{actions}</div>}
+          {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
         </header>
       )}
       {children}

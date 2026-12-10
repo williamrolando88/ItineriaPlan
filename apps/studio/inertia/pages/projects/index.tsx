@@ -7,6 +7,12 @@ import DeleteProjectModal from '~/components/delete_project_modal'
 import { Form, Link } from '@adonisjs/inertia/react'
 import { type InertiaProps } from '~/types'
 import { Archive, ArchiveRestore, Calendar, Check, Pencil, Plus, Trash2, Users } from 'lucide-react'
+import { Badge } from '~/components/ui/badge'
+import { Button } from '~/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
+import { DropdownMenuItem } from '~/components/ui/dropdown_menu'
+import { Input } from '~/components/ui/input'
+import { Label } from '~/components/ui/label'
 
 type ProjectListItem = {
   id: string
@@ -28,39 +34,44 @@ function ProjectFields({
   errors: Record<string, string | undefined>
 }) {
   return (
-    <div className="grid-2">
-      <div className="field" style={{ gridColumn: '1 / -1' }}>
-        <label className="field__label">Nombre *</label>
-        <input
+    <div className="grid gap-3.5 sm:grid-cols-2">
+      <div className="flex flex-col gap-1.5 sm:col-span-2">
+        <Label htmlFor="project-name">Nombre *</Label>
+        <Input
+          id="project-name"
           name="name"
           defaultValue={defaults?.name ?? ''}
-          className="field__input"
           placeholder="Europa 2027"
+          aria-invalid={errors.name ? 'true' : 'false'}
           required
         />
-        {errors.name && <span className="field__error">{errors.name}</span>}
+        {errors.name && <span className="text-[12.5px] text-destructive">{errors.name}</span>}
       </div>
-      <div className="field">
-        <label className="field__label">Fecha inicio *</label>
-        <input
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="project-start">Fecha inicio *</Label>
+        <Input
+          id="project-start"
           name="startDate"
           type="date"
           defaultValue={defaults?.startDate ?? ''}
-          className="field__input"
+          aria-invalid={errors.startDate ? 'true' : 'false'}
           required
         />
-        {errors.startDate && <span className="field__error">{errors.startDate}</span>}
+        {errors.startDate && (
+          <span className="text-[12.5px] text-destructive">{errors.startDate}</span>
+        )}
       </div>
-      <div className="field">
-        <label className="field__label">Fecha fin *</label>
-        <input
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="project-end">Fecha fin *</Label>
+        <Input
+          id="project-end"
           name="endDate"
           type="date"
           defaultValue={defaults?.endDate ?? ''}
-          className="field__input"
+          aria-invalid={errors.endDate ? 'true' : 'false'}
           required
         />
-        {errors.endDate && <span className="field__error">{errors.endDate}</span>}
+        {errors.endDate && <span className="text-[12.5px] text-destructive">{errors.endDate}</span>}
       </div>
     </div>
   )
@@ -80,106 +91,105 @@ export default function ProjectsIndex({
       title="Proyectos"
       description="Proyectos de viaje y propuestas de alojamiento."
       actions={
-        <div className="row-wrap">
-          <Link
-            href={showArchived ? '/projects' : '/projects?archived=1'}
-            className="btn btn--secondary btn--sm"
-          >
-            <Archive size={14} />
-            {showArchived ? 'Ocultar archivados' : `Ver archivados (${archivedCount})`}
-          </Link>
-          <button
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="secondary" size="sm">
+            <Link href={showArchived ? '/projects' : '/projects?archived=1'}>
+              <Archive className="size-3.5" aria-hidden="true" />
+              {showArchived ? 'Ocultar archivados' : `Ver archivados (${archivedCount})`}
+            </Link>
+          </Button>
+          <Button
             type="button"
-            className="btn btn--primary btn--sm"
+            size="sm"
             onClick={() => {
               setEditingProject(null)
               setIsCreateOpen(true)
             }}
           >
-            <Plus size={14} /> Nuevo proyecto
-          </button>
+            <Plus className="size-3.5" aria-hidden="true" />
+            Nuevo proyecto
+          </Button>
         </div>
       }
     >
-      <section className="panel">
-        <div className="section__header">
-          <h2 className="section__title">Listado ({projects.length})</h2>
-        </div>
-        <div className="section__body">
+      <Card>
+        <CardHeader>
+          <CardTitle>Listado ({projects.length})</CardTitle>
+        </CardHeader>
+        <CardContent>
           {projects.length === 0 ? (
-            <p className="field__hint">
+            <p className="text-pretty text-[13px] text-muted-foreground">
               {showArchived ? 'Todavía no hay proyectos creados.' : 'No hay proyectos activos.'}
             </p>
           ) : (
-            <div className="stack-sm">
+            <div className="flex flex-col gap-2.5">
               {projects.map((project) => {
                 const isArchived = project.status === 'archived'
                 return (
-                  <div key={project.id} className="project-card">
+                  <div
+                    key={project.id}
+                    className="flex items-center justify-between gap-3 rounded-md border border-border bg-background/50 transition-colors hover:border-brand/50 hover:bg-card"
+                  >
                     <Link
                       route="projects.show"
                       routeParams={{ id: project.id }}
-                      className="project-card__link stack-sm"
-                      style={{ gap: 4 }}
+                      className="flex min-w-0 flex-1 flex-col gap-1.5 p-4"
                     >
-                      <div className="row-wrap">
-                        <strong>{project.name}</strong>
-                        {isArchived && <span className="badge">Archivado</span>}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="text-sm font-semibold text-foreground">
+                          {project.name}
+                        </strong>
+                        {isArchived && <Badge>Archivado</Badge>}
                       </div>
-                      <div className="row-wrap field__hint">
-                        <span className="row-wrap" style={{ gap: 4 }}>
-                          <Calendar size={13} /> {project.startDate} al {project.endDate}
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Calendar className="size-3.5 text-brand" aria-hidden="true" />
+                          {project.startDate} al {project.endDate}
                         </span>
-                        <span className="row-wrap" style={{ gap: 4 }}>
-                          <Users size={13} /> {project.occupancy.total} viajeros (
-                          {project.occupancy.adults}A / {project.occupancy.children}N /{' '}
-                          {project.occupancy.infants}B)
+                        <span className="inline-flex items-center gap-1.5">
+                          <Users className="size-3.5 text-brand" aria-hidden="true" />
+                          {project.occupancy.total} viajeros ({project.occupancy.adults}A /{' '}
+                          {project.occupancy.children}N / {project.occupancy.infants}B)
                         </span>
-                        <span>{project.proposalsCount} propuestas</span>
+                        <span className="font-mono">{project.proposalsCount} propuestas</span>
                       </div>
                     </Link>
 
-                    <ActionMenu
-                      label={`Opciones de ${project.name}`}
-                      className="project-card__actions"
-                    >
+                    <ActionMenu label={`Opciones de ${project.name}`} className="pr-3 shrink-0">
                       {(close) => (
                         <>
-                          <button
-                            type="button"
-                            className="menu-item"
-                            role="menuitem"
-                            onClick={() => {
-                              close()
+                          <DropdownMenuItem
+                            onSelect={() => {
                               setIsCreateOpen(false)
                               setEditingProject(project)
                             }}
                           >
-                            <Pencil size={14} /> Editar
-                          </button>
+                            <Pencil aria-hidden="true" /> Editar
+                          </DropdownMenuItem>
 
                           <Form
                             route="projects.toggle_archive"
                             routeParams={{ id: project.id }}
                             onSuccess={close}
                           >
-                            <button type="submit" className="menu-item" role="menuitem">
-                              {isArchived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
-                              {isArchived ? 'Reactivar' : 'Archivar'}
-                            </button>
+                            <DropdownMenuItem asChild onSelect={(e) => e.preventDefault()}>
+                              <button type="submit" className="w-full text-left">
+                                {isArchived ? (
+                                  <ArchiveRestore aria-hidden="true" />
+                                ) : (
+                                  <Archive aria-hidden="true" />
+                                )}
+                                {isArchived ? 'Reactivar' : 'Archivar'}
+                              </button>
+                            </DropdownMenuItem>
                           </Form>
 
-                          <button
-                            type="button"
-                            className="menu-item menu-item--danger"
-                            role="menuitem"
-                            onClick={() => {
-                              close()
-                              setDeletingProject(project)
-                            }}
+                          <DropdownMenuItem
+                            className="text-destructive focus:text-destructive"
+                            onSelect={() => setDeletingProject(project)}
                           >
-                            <Trash2 size={14} /> Borrar
-                          </button>
+                            <Trash2 aria-hidden="true" /> Borrar
+                          </DropdownMenuItem>
                         </>
                       )}
                     </ActionMenu>
@@ -188,25 +198,27 @@ export default function ProjectsIndex({
               })}
             </div>
           )}
-        </div>
-      </section>
+        </CardContent>
+      </Card>
 
       <Modal open={isCreateOpen} title="Nuevo proyecto" onClose={() => setIsCreateOpen(false)}>
         <Form route="projects.store" resetOnSuccess onSuccess={() => setIsCreateOpen(false)}>
           {({ errors, processing }) => (
-            <div className="stack-md">
+            <div className="flex flex-col gap-5">
               <ProjectFields errors={errors} />
-              <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
-                <button
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
                   type="button"
-                  className="btn btn--secondary btn--sm"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setIsCreateOpen(false)}
                 >
                   Cancelar
-                </button>
-                <button type="submit" className="btn btn--primary btn--sm" disabled={processing}>
-                  <Plus size={14} /> {processing ? 'Creando…' : 'Crear proyecto'}
-                </button>
+                </Button>
+                <Button type="submit" size="sm" disabled={processing}>
+                  <Plus className="size-3.5" aria-hidden="true" />
+                  {processing ? 'Creando…' : 'Crear proyecto'}
+                </Button>
               </div>
             </div>
           )}
@@ -226,19 +238,21 @@ export default function ProjectsIndex({
             onSuccess={() => setEditingProject(null)}
           >
             {({ errors, processing }) => (
-              <div className="stack-md">
+              <div className="flex flex-col gap-5">
                 <ProjectFields defaults={editingProject} errors={errors} />
-                <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
-                  <button
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
                     type="button"
-                    className="btn btn--secondary btn--sm"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setEditingProject(null)}
                   >
                     Cancelar
-                  </button>
-                  <button type="submit" className="btn btn--primary btn--sm" disabled={processing}>
-                    <Check size={14} /> {processing ? 'Guardando…' : 'Guardar cambios'}
-                  </button>
+                  </Button>
+                  <Button type="submit" size="sm" disabled={processing}>
+                    <Check className="size-3.5" aria-hidden="true" />
+                    {processing ? 'Guardando…' : 'Guardar cambios'}
+                  </Button>
                 </div>
               </div>
             )}

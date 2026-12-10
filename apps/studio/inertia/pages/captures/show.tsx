@@ -4,6 +4,9 @@ import { Form, Link } from '@adonisjs/inertia/react'
 import { type InertiaProps } from '~/types'
 import { ArrowLeft, Download, ExternalLink, Trash2 } from 'lucide-react'
 import { formatDateTime, formatKb, PROVIDER_LABELS, STATUS_LABELS } from '~/lib/captures'
+import { Badge } from '~/components/ui/badge'
+import { Button } from '~/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
 
 export type CaptureDetail = {
   id: string
@@ -25,102 +28,106 @@ export default function CapturesShow({ capture }: InertiaProps<{ capture: Captur
       title={capture.pageTitle || 'Detalle de captura'}
       description={capture.sourceUrl}
       actions={
-        <div className="row-wrap">
-          <Link route="captures.index" className="btn btn--secondary btn--sm">
-            <ArrowLeft size={14} /> Volver
-          </Link>
-          <a href={`/captures/${capture.id}/raw`} className="btn btn--secondary btn--sm">
-            <Download size={14} /> Descargar HTML
-          </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="secondary" size="sm">
+            <Link route="captures.index">
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              Volver
+            </Link>
+          </Button>
+          <Button asChild variant="secondary" size="sm">
+            <a href={`/captures/${capture.id}/raw`}>
+              <Download className="size-3.5" aria-hidden="true" />
+              Descargar HTML
+            </a>
+          </Button>
           <Form route="captures.destroy" routeParams={{ id: capture.id }}>
-            <button type="submit" className="btn btn--danger btn--sm">
-              <Trash2 size={14} /> Eliminar
-            </button>
+            <Button type="submit" variant="destructive" size="sm">
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              Eliminar
+            </Button>
           </Form>
         </div>
       }
     >
-      <div className="stack-md">
-        <section className="panel">
-          <div className="section__header">
-            <h2 className="section__title">Metadata</h2>
-          </div>
-          <div className="section__body">
-            <div className="grid-2">
-              <div className="field">
-                <span className="field__label">Proveedor</span>
+      <div className="flex flex-col gap-5">
+        <Card>
+          <CardHeader>
+            <CardTitle>Metadata</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[13px] font-medium text-muted-foreground">Proveedor</span>
                 <div>
-                  <span className="badge">
-                    {PROVIDER_LABELS[capture.provider] ?? capture.provider}
-                  </span>
+                  <Badge>{PROVIDER_LABELS[capture.provider] ?? capture.provider}</Badge>
                 </div>
               </div>
-              <div className="field">
-                <span className="field__label">Estado</span>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[13px] font-medium text-muted-foreground">Estado</span>
                 <div>
-                  <span className={`badge ${capture.status === 'captured' ? 'badge--ok' : ''}`}>
+                  <Badge variant={capture.status === 'captured' ? 'brand' : 'default'}>
                     {STATUS_LABELS[capture.status] ?? capture.status}
-                  </span>
+                  </Badge>
                 </div>
               </div>
-              <div className="field">
-                <span className="field__label">Fecha de captura</span>
-                <span>{formatDateTime(capture.capturedAt)}</span>
+              <div className="flex flex-col gap-1">
+                <span className="text-[13px] font-medium text-muted-foreground">
+                  Fecha de captura
+                </span>
+                <span className="text-sm text-foreground tabular-nums">
+                  {formatDateTime(capture.capturedAt)}
+                </span>
               </div>
-              <div className="field">
-                <span className="field__label">Tamaño limpio</span>
-                <span>{formatKb(capture.htmlBytes)}</span>
+              <div className="flex flex-col gap-1">
+                <span className="text-[13px] font-medium text-muted-foreground">Tamaño limpio</span>
+                <span className="font-mono text-sm text-foreground tabular-nums">
+                  {formatKb(capture.htmlBytes)}
+                </span>
               </div>
-              <div className="field" style={{ gridColumn: '1 / -1' }}>
-                <span className="field__label">URL original</span>
+              <div className="flex flex-col gap-1 sm:col-span-2">
+                <span className="text-[13px] font-medium text-muted-foreground">URL original</span>
                 <a
                   href={capture.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="row-wrap"
-                  style={{ gap: 6, wordBreak: 'break-all' }}
+                  className="inline-flex items-center gap-1.5 break-all text-sm text-brand underline decoration-border underline-offset-4 hover:text-brand-hover"
                 >
-                  {capture.sourceUrl} <ExternalLink size={14} />
+                  {capture.sourceUrl}
+                  <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
                 </a>
               </div>
             </div>
-          </div>
-        </section>
+          </CardContent>
+        </Card>
 
-        <section className="panel">
-          <div className="section__header">
-            <h2 className="section__title">HTML capturado</h2>
-          </div>
-          <div className="section__body">
+        <Card>
+          <CardHeader>
+            <CardTitle>HTML capturado</CardTitle>
+          </CardHeader>
+          <CardContent>
             <details>
-              <summary style={{ cursor: 'pointer', fontWeight: 500 }}>
+              <summary className="cursor-pointer text-sm font-medium text-foreground">
                 Ver HTML limpio ({formatKb(capture.htmlBytes)})
               </summary>
               {capture.isPreviewTruncated && (
-                <p className="field__hint" style={{ marginTop: 8 }}>
+                <p className="mt-2 text-xs text-muted-foreground">
                   Vista previa truncada a los primeros 120,000 caracteres. Usa{' '}
-                  <a href={`/captures/${capture.id}/raw`}>Descargar HTML</a> para obtener el archivo
-                  completo.
+                  <a
+                    href={`/captures/${capture.id}/raw`}
+                    className="text-brand underline underline-offset-4"
+                  >
+                    Descargar HTML
+                  </a>{' '}
+                  para obtener el archivo completo.
                 </p>
               )}
-              <pre
-                style={{
-                  marginTop: 12,
-                  padding: 12,
-                  borderRadius: 'var(--r)',
-                  border: '1px solid var(--line-2)',
-                  background: 'var(--paper)',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 12,
-                  overflowX: 'auto',
-                  maxHeight: 520,
-                }}
-              >
+              <pre className="mt-3 max-h-130 overflow-x-auto rounded-md border border-border bg-background p-3 font-mono text-xs text-foreground">
                 {capture.rawHtmlPreview}
               </pre>
             </details>
-          </div>
-        </section>
+          </CardContent>
+        </Card>
       </div>
     </Page>
   )

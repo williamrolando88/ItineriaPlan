@@ -6,15 +6,7 @@ export default function Logo({ size = 28 }: { size?: number }) {
     <Link
       route="home"
       aria-label="ItineriaPlan Studio"
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 10,
-        color: 'var(--ink)',
-        fontWeight: 700,
-        fontSize: 13.5,
-        letterSpacing: '0.14em',
-      }}
+      className="inline-flex items-center gap-2.5 text-[13.5px] font-bold tracking-[0.14em] text-foreground transition-opacity hover:opacity-85"
     >
       <img
         src={brandIconUrl}
@@ -22,12 +14,7 @@ export default function Logo({ size = 28 }: { size?: number }) {
         width={size}
         height={size}
         aria-hidden="true"
-        style={{
-          borderRadius: 7,
-          border: '1px solid var(--line-2)',
-          objectFit: 'cover',
-          flexShrink: 0,
-        }}
+        className="shrink-0 rounded-[7px] border border-border object-cover"
       />
       <span>ITINERIA</span>
     </Link>

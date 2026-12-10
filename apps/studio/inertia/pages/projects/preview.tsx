@@ -2,7 +2,10 @@ import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 import { Link } from '@adonisjs/inertia/react'
 import { type InertiaProps } from '~/types'
-import { Printer } from 'lucide-react'
+import { ArrowLeft, Printer } from 'lucide-react'
+import { Badge } from '~/components/ui/badge'
+import { Button } from '~/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 
 export type OccupancySummary = {
   adults: number
@@ -74,119 +77,140 @@ export default function ProposalPreview({
       title={`Propuesta de alojamiento — ${project.name}`}
       description={`${project.startDate} al ${project.endDate} · ${proposal.roomsCount} habitación(es) · ${project.occupancy.adults} adultos, ${project.occupancy.children} niños, ${project.occupancy.infants} bebés`}
       actions={
-        <div className="row-wrap no-print">
-          <Link
-            route="proposals.show"
-            routeParams={{ projectId: project.id, id: proposal.id }}
-            className="btn btn--secondary btn--sm"
-          >
-            Volver al editor
-          </Link>
-          <button type="button" className="btn btn--primary btn--sm" onClick={() => window.print()}>
-            <Printer size={14} /> Imprimir / Guardar PDF
-          </button>
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <Button asChild variant="secondary" size="sm">
+            <Link route="proposals.show" routeParams={{ projectId: project.id, id: proposal.id }}>
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              Volver al editor
+            </Link>
+          </Button>
+          <Button type="button" size="sm" onClick={() => window.print()}>
+            <Printer className="size-3.5" aria-hidden="true" />
+            Imprimir / Guardar PDF
+          </Button>
         </div>
       }
     >
-      <div className="stack-md">
+      <div className="flex flex-col gap-5">
         {proposal.consolidatedTotals.length > 0 && (
-          <section className="panel">
-            <h2 className="section__title">Consolidado estimado de alojamiento</h2>
-            <p className="field__hint" style={{ marginTop: 4 }}>
-              Suma de rangos mínimo y máximo por etapa en la misma moneda:
-            </p>
-            <div className="row-wrap" style={{ marginTop: 10 }}>
+          <Card className="print:break-inside-avoid print:border-zinc-300">
+            <CardHeader>
+              <CardTitle>Consolidado estimado de alojamiento</CardTitle>
+              <CardDescription>
+                Suma de rangos mínimo y máximo por etapa en la misma moneda:
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
               {proposal.consolidatedTotals.map((total) => (
-                <span key={total.currency} className="badge">
+                <Badge key={total.currency} variant="brand" className="font-mono tabular-nums">
                   {total.currency} {total.min.toFixed(2)} – {total.max.toFixed(2)}
-                </span>
+                </Badge>
               ))}
-            </div>
-          </section>
+            </CardContent>
+          </Card>
         )}
 
         {proposal.stages.map((stage, index) => (
-          <section key={stage.id} className="panel stack-md">
-            <div className="row-between">
-              <div>
-                <h2 className="section__title">
+          <Card key={stage.id} className="print:border-zinc-300">
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+              <div className="space-y-1">
+                <CardTitle>
                   Etapa {index + 1}: {stage.city}
-                </h2>
-                <p className="section__description">
+                </CardTitle>
+                <CardDescription className="tabular-nums">
                   {stage.checkIn} al {stage.checkOut} · {stage.nights} noche(s)
-                </p>
+                </CardDescription>
               </div>
               {stage.budgetRanges.length > 0 && (
-                <div className="row-wrap">
+                <div className="flex flex-wrap gap-2">
                   {stage.budgetRanges.map((r) => (
-                    <span key={r.currency} className="badge">
+                    <Badge key={r.currency} className="font-mono tabular-nums">
                       {r.currency} {r.min.toFixed(2)} – {r.max.toFixed(2)}
-                    </span>
+                    </Badge>
                   ))}
                 </div>
               )}
-            </div>
+            </CardHeader>
 
-            {stage.lodgingOptions.map((opt) => (
-              <article key={opt.id} className="card-item stack-sm">
-                <div className="row-between">
-                  <div>
-                    <strong>{opt.name}</strong>
-                    {opt.locationReference && (
-                      <div className="field__hint">{opt.locationReference}</div>
-                    )}
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <strong>
-                      {opt.totalCurrency} {opt.totalAmount.toFixed(2)}
-                    </strong>
-                    <div className="field__hint">
-                      {opt.totalCurrency} {opt.nightlyAmount.toFixed(2)} / noche
+            <CardContent className="flex flex-col gap-4">
+              {stage.lodgingOptions.map((opt) => (
+                <article
+                  key={opt.id}
+                  className="flex flex-col gap-3 rounded-md border border-border bg-background/50 p-4 print:break-inside-avoid print:border-zinc-300"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <strong className="text-sm font-semibold text-foreground">{opt.name}</strong>
+                      {opt.locationReference && (
+                        <div className="text-xs text-muted-foreground">{opt.locationReference}</div>
+                      )}
+                    </div>
+                    <div className="text-right tabular-nums">
+                      <strong className="text-sm font-semibold text-foreground">
+                        {opt.totalCurrency} {opt.totalAmount.toFixed(2)}
+                      </strong>
+                      <div className="text-xs text-muted-foreground">
+                        {opt.totalCurrency} {opt.nightlyAmount.toFixed(2)} / noche
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {opt.images.length > 0 && (
-                  <div className="thumb-grid">
-                    {opt.images.map((src, i) => (
-                      <img key={i} src={src} alt={`${opt.name} ${i + 1}`} />
-                    ))}
-                  </div>
-                )}
-
-                <p style={{ fontSize: 13.5 }}>{opt.description}</p>
-
-                <div className="row-wrap field__hint">
-                  <span>Plataforma: {opt.platform}</span>
-                  {opt.rating !== null && <span>Valoración: {opt.rating}/10</span>}
-                  <span>Reembolsable: {opt.refundable}</span>
-                  <span>Desayuno: {opt.breakfastIncluded ? 'Incluido' : 'No incluido'}</span>
-                  <span>Impuestos: {opt.taxesIncluded ? 'Incluidos' : 'No incluidos'}</span>
-                  {opt.localTaxAmount !== null && (
-                    <span>
-                      Impuesto local en destino: {opt.localTaxCurrency} {opt.localTaxAmount}
-                    </span>
+                  {opt.images.length > 0 && (
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2">
+                      {opt.images.map((src, i) => (
+                        <img
+                          key={i}
+                          src={src}
+                          alt={`${opt.name} ${i + 1}`}
+                          className="h-21.5 w-full rounded-sm border border-border object-cover"
+                        />
+                      ))}
+                    </div>
                   )}
-                  <a href={opt.sourceUrl} target="_blank" rel="noreferrer" className="il">
-                    Ver alojamiento
-                  </a>
-                </div>
-              </article>
-            ))}
-          </section>
+
+                  <p className="text-[13.5px] leading-relaxed text-ink-secondary">
+                    {opt.description}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    <span>Plataforma: {opt.platform}</span>
+                    {opt.rating !== null && <span>Valoración: {opt.rating}/10</span>}
+                    <span>Reembolsable: {opt.refundable}</span>
+                    <span>Desayuno: {opt.breakfastIncluded ? 'Incluido' : 'No incluido'}</span>
+                    <span>Impuestos: {opt.taxesIncluded ? 'Incluidos' : 'No incluidos'}</span>
+                    {opt.localTaxAmount !== null && (
+                      <span>
+                        Impuesto local en destino: {opt.localTaxCurrency} {opt.localTaxAmount}
+                      </span>
+                    )}
+                    <a
+                      href={opt.sourceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-brand underline decoration-border underline-offset-4 hover:text-brand-hover"
+                    >
+                      Ver alojamiento
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </CardContent>
+          </Card>
         ))}
 
         {proposal.notes.length > 0 && (
-          <section className="panel">
-            <h2 className="section__title">Notas importantes</h2>
-            <ul style={{ paddingLeft: 20, marginTop: 10 }} className="stack-sm">
-              {proposal.notes.map((note, idx) => (
-                <li key={idx} style={{ fontSize: 13.5 }}>
-                  {note}
-                </li>
-              ))}
-            </ul>
-          </section>
+          <Card className="print:break-inside-avoid print:border-zinc-300">
+            <CardHeader>
+              <CardTitle>Notas importantes</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="list-disc space-y-1.5 pl-5 text-[13.5px] text-ink-secondary">
+                {proposal.notes.map((note, idx) => (
+                  <li key={idx}>{note}</li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
         )}
       </div>
     </Page>

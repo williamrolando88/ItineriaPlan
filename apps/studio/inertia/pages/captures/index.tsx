@@ -4,6 +4,9 @@ import { Form, Link } from '@adonisjs/inertia/react'
 import { type InertiaProps } from '~/types'
 import { Download, ExternalLink, Eye, Trash2 } from 'lucide-react'
 import { formatDateTime, formatKb, PROVIDER_LABELS, STATUS_LABELS } from '~/lib/captures'
+import { Badge } from '~/components/ui/badge'
+import { Button } from '~/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
 
 export type CaptureListItem = {
   id: string
@@ -22,83 +25,85 @@ export default function CapturesIndex({ captures }: InertiaProps<{ captures: Cap
       title="Capturas"
       description="Páginas capturadas desde la extensión Chrome listas para inspección."
     >
-      <section className="panel">
-        <div className="section__header">
-          <h2 className="section__title">Últimas capturas ({captures.length})</h2>
-        </div>
-        <div className="section__body">
+      <Card>
+        <CardHeader>
+          <CardTitle>Últimas capturas ({captures.length})</CardTitle>
+        </CardHeader>
+        <CardContent>
           {captures.length === 0 ? (
-            <p className="field__hint">
+            <p className="text-pretty text-[13px] text-muted-foreground">
               Todavía no hay capturas. Usa la extensión Chrome en una página de alojamiento para
               enviar la primera.
             </p>
           ) : (
-            <div className="stack-sm">
+            <div className="flex flex-col gap-2.5">
               {captures.map((capture) => (
-                <div key={capture.id} className="project-card">
+                <div
+                  key={capture.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-background/50 transition-colors hover:border-brand/50 hover:bg-card"
+                >
                   <Link
                     route="captures.show"
                     routeParams={{ id: capture.id }}
-                    className="project-card__link stack-sm"
-                    style={{ gap: 6 }}
+                    className="flex min-w-0 flex-1 flex-col gap-1.5 p-4"
                   >
-                    <div className="row-wrap">
-                      <span className="badge">
-                        {PROVIDER_LABELS[capture.provider] ?? capture.provider}
-                      </span>
-                      <span className={`badge ${capture.status === 'captured' ? 'badge--ok' : ''}`}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge>{PROVIDER_LABELS[capture.provider] ?? capture.provider}</Badge>
+                      <Badge variant={capture.status === 'captured' ? 'brand' : 'default'}>
                         {STATUS_LABELS[capture.status] ?? capture.status}
-                      </span>
-                      <strong>{capture.pageTitle || capture.sourceUrl}</strong>
+                      </Badge>
+                      <strong className="truncate text-sm font-semibold text-foreground">
+                        {capture.pageTitle || capture.sourceUrl}
+                      </strong>
                     </div>
-                    <div className="row-wrap field__hint">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
                       <span>{formatDateTime(capture.capturedAt)}</span>
-                      <span>{formatKb(capture.htmlBytes)}</span>
-                      <span
-                        style={{
-                          maxWidth: 460,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {capture.sourceUrl}
-                      </span>
+                      <span className="font-mono">{formatKb(capture.htmlBytes)}</span>
+                      <span className="max-w-115 truncate">{capture.sourceUrl}</span>
                     </div>
                   </Link>
 
-                  <div className="project-card__actions row-wrap">
-                    <Link
-                      route="captures.show"
-                      routeParams={{ id: capture.id }}
-                      className="btn btn--secondary btn--sm"
-                    >
-                      <Eye size={14} /> Ver
-                    </Link>
-                    <a href={`/captures/${capture.id}/raw`} className="btn btn--secondary btn--sm">
-                      <Download size={14} /> HTML
-                    </a>
-                    <a
-                      href={capture.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn--ghost btn--sm"
-                      title="Abrir URL original"
-                    >
-                      <ExternalLink size={14} />
-                    </a>
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-3 pb-3 sm:pb-0">
+                    <Button asChild variant="secondary" size="sm">
+                      <Link route="captures.show" routeParams={{ id: capture.id }}>
+                        <Eye className="size-3.5" aria-hidden="true" />
+                        Ver
+                      </Link>
+                    </Button>
+                    <Button asChild variant="secondary" size="sm">
+                      <a href={`/captures/${capture.id}/raw`}>
+                        <Download className="size-3.5" aria-hidden="true" />
+                        HTML
+                      </a>
+                    </Button>
+                    <Button asChild variant="ghost" size="icon" title="Abrir URL original">
+                      <a
+                        href={capture.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Abrir URL original"
+                      >
+                        <ExternalLink className="size-3.5" aria-hidden="true" />
+                      </a>
+                    </Button>
                     <Form route="captures.destroy" routeParams={{ id: capture.id }}>
-                      <button type="submit" className="btn btn--danger btn--sm" title="Eliminar">
-                        <Trash2 size={14} />
-                      </button>
+                      <Button
+                        type="submit"
+                        variant="destructive"
+                        size="icon"
+                        title="Eliminar"
+                        aria-label="Eliminar captura"
+                      >
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                      </Button>
                     </Form>
                   </div>
                 </div>
               ))}
             </div>
           )}
-        </div>
-      </section>
+        </CardContent>
+      </Card>
     </Page>
   )
 }

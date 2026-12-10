@@ -7,6 +7,11 @@ import Modal from '~/components/modal'
 import ProjectShell from '~/components/project_shell'
 import { type InertiaProps } from '~/types'
 import { type ProjectHeaderDto } from '~/pages/projects/preview'
+import { Button } from '~/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
+import { DropdownMenuItem } from '~/components/ui/dropdown_menu'
+import { Input } from '~/components/ui/input'
+import { Label } from '~/components/ui/label'
 
 type TravelerDto = {
   id: string
@@ -24,6 +29,9 @@ type DocumentTypeOption = {
   label: string
 }
 
+const selectClass =
+  'flex h-10 w-full rounded-md border border-input bg-field px-3 text-sm text-foreground transition-colors focus-visible:border-brand focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25'
+
 function TravelerFields({
   defaults,
   documentTypes,
@@ -34,59 +42,57 @@ function TravelerFields({
   errors: Record<string, string | undefined>
 }) {
   return (
-    <div className="grid-2">
-      <div className="field">
-        <label className="field__label">Primer nombre *</label>
-        <input
+    <div className="grid gap-3.5 sm:grid-cols-2">
+      <div className="flex flex-col gap-1.5">
+        <Label>Primer nombre *</Label>
+        <Input
           name="firstName"
           defaultValue={defaults?.firstName ?? ''}
-          className="field__input"
+          aria-invalid={errors.firstName ? 'true' : 'false'}
           required
         />
-        {errors.firstName && <span className="field__error">{errors.firstName}</span>}
+        {errors.firstName && (
+          <span className="text-[12.5px] text-destructive">{errors.firstName}</span>
+        )}
       </div>
-      <div className="field">
-        <label className="field__label">Segundo nombre</label>
-        <input
-          name="middleName"
-          defaultValue={defaults?.middleName ?? ''}
-          className="field__input"
-        />
+      <div className="flex flex-col gap-1.5">
+        <Label>Segundo nombre</Label>
+        <Input name="middleName" defaultValue={defaults?.middleName ?? ''} />
       </div>
-      <div className="field">
-        <label className="field__label">Apellido paterno *</label>
-        <input
+      <div className="flex flex-col gap-1.5">
+        <Label>Apellido paterno *</Label>
+        <Input
           name="paternalSurname"
           defaultValue={defaults?.paternalSurname ?? ''}
-          className="field__input"
+          aria-invalid={errors.paternalSurname ? 'true' : 'false'}
           required
         />
-        {errors.paternalSurname && <span className="field__error">{errors.paternalSurname}</span>}
+        {errors.paternalSurname && (
+          <span className="text-[12.5px] text-destructive">{errors.paternalSurname}</span>
+        )}
       </div>
-      <div className="field">
-        <label className="field__label">Apellido materno</label>
-        <input
-          name="maternalSurname"
-          defaultValue={defaults?.maternalSurname ?? ''}
-          className="field__input"
-        />
+      <div className="flex flex-col gap-1.5">
+        <Label>Apellido materno</Label>
+        <Input name="maternalSurname" defaultValue={defaults?.maternalSurname ?? ''} />
       </div>
-      <div className="field" style={{ gridColumn: '1 / 2' }}>
-        <label className="field__label">Fecha nacimiento *</label>
-        <input
+      <div className="flex flex-col gap-1.5">
+        <Label>Fecha nacimiento *</Label>
+        <Input
           name="birthDate"
           type="date"
           defaultValue={defaults?.birthDate ?? ''}
-          className="field__input"
+          aria-invalid={errors.birthDate ? 'true' : 'false'}
           required
         />
-        {errors.birthDate && <span className="field__error">{errors.birthDate}</span>}
+        {errors.birthDate && (
+          <span className="text-[12.5px] text-destructive">{errors.birthDate}</span>
+        )}
       </div>
-      <div className="field" style={{ gridColumn: '1 / 2' }}>
-        <label className="field__label">Tipo de documento *</label>
+      <div className="flex flex-col gap-1.5">
+        <Label>Tipo de documento *</Label>
         <select
           name="documentType"
-          className="field__input"
+          className={selectClass}
           defaultValue={defaults?.documentType ?? 'passport'}
         >
           {documentTypes.map((dt) => (
@@ -95,17 +101,21 @@ function TravelerFields({
             </option>
           ))}
         </select>
-        {errors.documentType && <span className="field__error">{errors.documentType}</span>}
+        {errors.documentType && (
+          <span className="text-[12.5px] text-destructive">{errors.documentType}</span>
+        )}
       </div>
-      <div className="field">
-        <label className="field__label">Número de documento *</label>
-        <input
+      <div className="flex flex-col gap-1.5 sm:col-span-2">
+        <Label>Número de documento *</Label>
+        <Input
           name="documentNumber"
           defaultValue={defaults?.documentNumber ?? ''}
-          className="field__input"
+          aria-invalid={errors.documentNumber ? 'true' : 'false'}
           required
         />
-        {errors.documentNumber && <span className="field__error">{errors.documentNumber}</span>}
+        {errors.documentNumber && (
+          <span className="text-[12.5px] text-destructive">{errors.documentNumber}</span>
+        )}
       </div>
     </div>
   )
@@ -128,65 +138,62 @@ export default function ProjectTravelers({
 
   return (
     <ProjectShell project={project}>
-      <section className="panel">
-        <div className="section__header row-between">
-          <h2 className="section__title">Viajeros ({travelers.length})</h2>
-          <button
+      <Card>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+          <CardTitle>Viajeros ({travelers.length})</CardTitle>
+          <Button
             type="button"
-            className="btn btn--primary btn--sm"
+            size="sm"
             onClick={() => {
               setEditingTraveler(null)
               setIsCreateOpen(true)
             }}
           >
-            <Plus size={14} /> Nuevo
-          </button>
-        </div>
+            <Plus className="size-3.5" aria-hidden="true" />
+            Nuevo
+          </Button>
+        </CardHeader>
 
-        <div className="section__body">
+        <CardContent>
           {travelers.length === 0 ? (
-            <p className="field__hint">Todavía no hay viajeros registrados en este proyecto.</p>
+            <p className="text-pretty text-[13px] text-muted-foreground">
+              Todavía no hay viajeros registrados en este proyecto.
+            </p>
           ) : (
-            <div className="stack-sm">
+            <div className="flex flex-col gap-2.5">
               {travelers.map((t) => (
-                <div key={t.id} className="card-item row-between">
+                <div
+                  key={t.id}
+                  className="flex items-center justify-between gap-3 rounded-md border border-border bg-background/50 p-4"
+                >
                   <div>
-                    <strong>
+                    <strong className="text-sm font-semibold text-foreground">
                       {[t.firstName, t.middleName, t.paternalSurname, t.maternalSurname]
                         .filter(Boolean)
                         .join(' ')}
                     </strong>
-                    <div className="field__hint">
+                    <div className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                       Nac: {t.birthDate} · {documentLabels[t.documentType] ?? t.documentType}:{' '}
-                      {t.documentNumber}
+                      <span className="font-mono">{t.documentNumber}</span>
                     </div>
                   </div>
                   <ActionMenu label={`Opciones de ${t.firstName} ${t.paternalSurname}`}>
-                    {(close) => (
+                    {() => (
                       <>
-                        <button
-                          type="button"
-                          className="menu-item"
-                          role="menuitem"
-                          onClick={() => {
-                            close()
+                        <DropdownMenuItem
+                          onSelect={() => {
                             setIsCreateOpen(false)
                             setEditingTraveler(t)
                           }}
                         >
-                          <Pencil size={14} /> Editar
-                        </button>
-                        <button
-                          type="button"
-                          className="menu-item menu-item--danger"
-                          role="menuitem"
-                          onClick={() => {
-                            close()
-                            setDeletingTraveler(t)
-                          }}
+                          <Pencil aria-hidden="true" /> Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onSelect={() => setDeletingTraveler(t)}
                         >
-                          <Trash2 size={14} /> Borrar
-                        </button>
+                          <Trash2 aria-hidden="true" /> Borrar
+                        </DropdownMenuItem>
                       </>
                     )}
                   </ActionMenu>
@@ -194,8 +201,8 @@ export default function ProjectTravelers({
               ))}
             </div>
           )}
-        </div>
-      </section>
+        </CardContent>
+      </Card>
 
       <Modal open={isCreateOpen} title="Nuevo viajero" onClose={() => setIsCreateOpen(false)}>
         <Form
@@ -205,19 +212,21 @@ export default function ProjectTravelers({
           onSuccess={() => setIsCreateOpen(false)}
         >
           {({ errors, processing }) => (
-            <div className="stack-md">
+            <div className="flex flex-col gap-5">
               <TravelerFields documentTypes={documentTypes} errors={errors} />
-              <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
-                <button
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
                   type="button"
-                  className="btn btn--secondary btn--sm"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setIsCreateOpen(false)}
                 >
                   Cancelar
-                </button>
-                <button type="submit" className="btn btn--primary btn--sm" disabled={processing}>
-                  <Plus size={14} /> {processing ? 'Agregando…' : 'Agregar viajero'}
-                </button>
+                </Button>
+                <Button type="submit" size="sm" disabled={processing}>
+                  <Plus className="size-3.5" aria-hidden="true" />
+                  {processing ? 'Agregando…' : 'Agregar viajero'}
+                </Button>
               </div>
             </div>
           )}
@@ -237,23 +246,25 @@ export default function ProjectTravelers({
             onSuccess={() => setEditingTraveler(null)}
           >
             {({ errors, processing }) => (
-              <div className="stack-md">
+              <div className="flex flex-col gap-5">
                 <TravelerFields
                   defaults={editingTraveler}
                   documentTypes={documentTypes}
                   errors={errors}
                 />
-                <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
-                  <button
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
                     type="button"
-                    className="btn btn--secondary btn--sm"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setEditingTraveler(null)}
                   >
                     Cancelar
-                  </button>
-                  <button type="submit" className="btn btn--primary btn--sm" disabled={processing}>
-                    <Check size={14} /> {processing ? 'Guardando…' : 'Guardar cambios'}
-                  </button>
+                  </Button>
+                  <Button type="submit" size="sm" disabled={processing}>
+                    <Check className="size-3.5" aria-hidden="true" />
+                    {processing ? 'Guardando…' : 'Guardar cambios'}
+                  </Button>
                 </div>
               </div>
             )}
@@ -267,8 +278,8 @@ export default function ProjectTravelers({
         onClose={() => setDeletingTraveler(null)}
       >
         {deletingTraveler && (
-          <div className="stack-md">
-            <p style={{ fontSize: 14, color: 'var(--ink-2)' }}>
+          <div className="flex flex-col gap-5">
+            <p className="text-sm leading-relaxed text-ink-secondary">
               Esta acción eliminará permanentemente al viajero{' '}
               <strong>
                 {[
@@ -282,23 +293,25 @@ export default function ProjectTravelers({
               </strong>{' '}
               de este proyecto. Esta acción no se puede deshacer.
             </p>
-            <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
-              <button
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
                 type="button"
-                className="btn btn--secondary btn--sm"
+                variant="secondary"
+                size="sm"
                 onClick={() => setDeletingTraveler(null)}
               >
                 Cancelar
-              </button>
+              </Button>
               <Form
                 route="travelers.destroy"
                 routeParams={{ projectId: project.id, id: deletingTraveler.id }}
                 onSuccess={() => setDeletingTraveler(null)}
               >
                 {({ processing }) => (
-                  <button type="submit" className="btn btn--danger btn--sm" disabled={processing}>
-                    <Trash2 size={14} /> {processing ? 'Borrando…' : 'Borrar viajero'}
-                  </button>
+                  <Button type="submit" variant="destructive" size="sm" disabled={processing}>
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    {processing ? 'Borrando…' : 'Borrar viajero'}
+                  </Button>
                 )}
               </Form>
             </div>
