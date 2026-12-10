@@ -1,4 +1,3 @@
-import User from '#models/user'
 import { BaseCommand, flags } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
 
@@ -38,6 +37,7 @@ export default class CreateUser extends BaseCommand {
       return
     }
 
+    const { default: User } = await import('#models/user')
     const fullName = this.fullName?.trim() || null
     const existing = await User.findBy('email', email)
 
