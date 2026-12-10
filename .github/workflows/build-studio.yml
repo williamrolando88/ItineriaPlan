@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'apps/studio/**'
+      - 'packages/brand/**'
       - 'package.json'
       - 'bun.lock'
       - '.github/workflows/build-studio.yml'

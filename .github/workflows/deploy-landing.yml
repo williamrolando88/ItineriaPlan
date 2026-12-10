@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'apps/landing/**'
+      - 'packages/brand/**'
       - 'bun.lock'
       - 'package.json'
       - '.github/workflows/deploy-landing.yml'
