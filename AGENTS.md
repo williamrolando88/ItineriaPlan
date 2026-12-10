@@ -17,8 +17,10 @@
 
 ## Component Reuse & Accessibility (`apps/studio`)
 
-- Always use primitives from `~/components/ui/` (`Button`, `Card`, `Badge`, `Input`, `Textarea`, `Dialog`, `DropdownMenu`, `Label`).
+- Always use primitives from `~/components/ui/` (`Button`, `Card`, `Badge`, `Input`, `Select`, `Dialog`, `DropdownMenu`, `Label`).
 - Install/add new shadcn/ui primitives only when actually used; do not copy-paste repeated raw element class strings across pages (e.g., create a `~/components/ui/select.tsx` primitive instead of duplicating `<select>` classes).
+- Use `~/i18n` (`getCopy()`, default locale `es`) for all Studio UI copy—do not hardcode static labels or mix languages in components/pages.
+- Use `ConfirmDeleteDialog` (`~/components/confirm_delete_dialog`) for destructive delete confirmations across Studio.
 - Always pair `<Label htmlFor="...">` with a matching `id` on its control (prefix IDs with item IDs inside `.map()` loops).
 - Always render `<DialogDescription>` or pass `aria-describedby={undefined}` on Radix `DialogContent`.
 - When placing an Inertia `<Form>` inside a Radix `DropdownMenuItem`, use `asChild` with `onSelect={(e) => e.preventDefault()}` and close the menu in `onSuccess`.

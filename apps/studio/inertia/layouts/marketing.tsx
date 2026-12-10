@@ -5,9 +5,12 @@ import { Link } from '@adonisjs/inertia/react'
 import FlashToasts from '~/components/flash_toasts'
 import ThemeToggle from '~/components/theme_toggle'
 import { Button } from '~/components/ui/button'
+import { getCopy } from '~/i18n'
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   const { props } = usePage()
+  const t = getCopy().nav
+
   return (
     <>
       <header className="absolute inset-x-0 top-0 z-10 py-5">
@@ -17,11 +20,11 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
             <ThemeToggle />
             {props.user ? (
               <Button asChild size="sm">
-                <Link route="dashboard">Dashboard</Link>
+                <Link route="dashboard">{t.dashboard}</Link>
               </Button>
             ) : (
               <Button asChild variant="ghost" size="sm">
-                <Link route="session.create">Sign in</Link>
+                <Link route="session.create">{t.signIn}</Link>
               </Button>
             )}
           </div>

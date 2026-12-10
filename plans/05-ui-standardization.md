@@ -1,18 +1,19 @@
 # Action Plan: UI Standardization (`packages/brand`, Landing Polish, Studio Tailwind + shadcn)
 
-**Status:** Ready for execution (Steps 1–2 completed)  
+**Status:** Phases A–D completed; Phase E ready for execution  
 **Branch:** `feat/ui-standardization` (created from `main`)  
 **Date:** 2026-12-09  
-**Context files:** [`PRODUCT.md`](../PRODUCT.md), [`DESIGN.md`](../DESIGN.md), [`plans/user-feedback.txt`](user-feedback.txt)  
+**Context files:** [`AGENTS.md`](../AGENTS.md), [`PRODUCT.md`](../PRODUCT.md), [`DESIGN.md`](../DESIGN.md), [`plans/user-feedback.txt`](user-feedback.txt)  
 **Installed Skill:** `.agents/skills/impeccable` (`pbakaus/impeccable`)
 
 ---
 
-## 1. Completed Setup (Already Done)
+## 1. Completed Work (Phases A–D)
 
-1. Created branch `feat/ui-standardization` from `main`.
-2. Installed the `impeccable` skill in `./.agents/skills/impeccable`.
-3. Captured product & visual north star from `apps/landing`'s hero and `apps/studio`'s theme tokens into root [`PRODUCT.md`](../PRODUCT.md) and [`DESIGN.md`](../DESIGN.md).
+- Branch `feat/ui-standardization` created; `impeccable`, `PRODUCT.md`, `DESIGN.md`, and `AGENTS.md` committed.
+- **Phase A:** `@itineriaplan/brand` created (`tokens.css`, `icon.svg`) and wired into `apps/landing` and `apps/studio`.
+- **Phase B:** `apps/landing` lower sections polished with alternating tonal surfaces.
+- **Phase C & D:** `apps/studio` migrated to Tailwind v4 + shadcn/ui, `Projects` feature removed (DB migrations/schema preserved), root `/` redirected to `/captures`, desktop sidebar + mobile bottom nav + `ui/select.tsx` + initial `/captures` filters added.
 
 ---
 
@@ -100,14 +101,53 @@
 
 ---
 
+### Phase E — Post-Review Improvements (`apps/studio`)
+
+Execute these 4 items on `feat/ui-standardization`, following [`AGENTS.md`](../AGENTS.md):
+
+#### E.1 — Reusable `ConfirmDeleteDialog`
+1. Re-install `@radix-ui/react-dialog` in `apps/studio` and create a minimal `apps/studio/inertia/components/ui/dialog.tsx` exporting only the primitives used (`Dialog`, `DialogContent`, `DialogHeader`, `DialogFooter`, `DialogTitle`, `DialogDescription`).
+2. Create `apps/studio/inertia/components/confirm_delete_dialog.tsx`:
+   - Reusable confirmation modal for destructive deletes across Studio (`open`, `onOpenChange`, `title`, `description`, `confirmLabel`, `cancelLabel`, `processing`, `onConfirm`).
+   - Always render `<DialogDescription>` inside `<DialogContent>` (no Radix accessibility warnings).
+   - Destructive confirm button uses `Button` (`variant="destructive"`) and disables while `processing`.
+3. Wire `ConfirmDeleteDialog` into:
+   - `apps/studio/inertia/pages/captures/index.tsx` (both desktop trash button and mobile `ActionMenu` delete item — store `deletingCapture` in state instead of submitting directly).
+   - `apps/studio/inertia/pages/captures/show.tsx` (if a delete action exists or is triggered there).
+
+#### E.2 — Server-Side Search, Filters & Pagination for `/captures`
+1. Update `apps/studio/app/controllers/captures_controller.ts` (`index`):
+   - Read query params: `q` (trimmed string), `provider`, `status`, `page` (positive integer, default `1`).
+   - Filter in PostgreSQL via Lucid (`whereILike` on `page_title` OR `source_url` for `q`; `where('provider', ...)` and `where('status', ...)` when not `'ALL'`/empty).
+   - Paginate with `.paginate(page, 20)` (fixed page size; clamp invalid `page < 1` to `1`).
+   - Return `{ captures: { data, meta: { total, perPage, currentPage, lastPage } }, filters: { q, provider, status } }`.
+2. Update `apps/studio/inertia/pages/captures/index.tsx`:
+   - Replace client-side `useMemo` filtering with server-driven Inertia visits (`router.get('/captures', params, { preserveState: true, replace: true })`).
+   - Debounce text search (`~300ms`), trigger immediately on `provider`/`status` select changes, and reset `page` to `1` whenever filters change.
+   - Render compact Previous / Next pagination controls (`Page X of Y`) when `meta.lastPage > 1`, preserving active filter params.
+3. Add functional tests in `apps/studio/tests/functional/extension_captures.spec.ts` verifying `q` search, `provider`/`status` filtering, and `page=2` pagination.
+
+#### E.3 — Centralized Static Strings / i18n Foundation (`apps/studio`)
+1. Mirror `apps/landing/src/i18n/translations.ts` with a zero-dependency TypeScript dictionary (do **not** install `i18next` or heavy i18n libraries):
+   - Create `apps/studio/inertia/i18n/es.ts` with typed sections (`common`, `nav`, `auth`, `dashboard`, `captures`, `errors`, `confirmDelete`).
+   - Create `apps/studio/inertia/i18n/index.ts` exporting `DEFAULT_LOCALE = 'es'`, `type Locale = 'es'`, `type StudioCopy = typeof es`, and a helper `getCopy(locale: Locale = DEFAULT_LOCALE)` (trivial to add `'en'` later with compile-time key parity).
+2. Migrate all hardcoded UI strings across `apps/studio/inertia/` (`layouts/`, `components/`, `pages/`, `lib/captures.ts`) to read from `~/i18n`, fixing mixed English strings like `"Log out"` -> `"Cerrar sesión"`.
+3. Keep `apps/studio/inertia/pages/dashboard.tsx` as a placeholder (only migrate its static strings to `~/i18n`).
+4. Update [`AGENTS.md`](../AGENTS.md) with two short bullets under Studio conventions: use `~/i18n` for all UI copy (default `es`) and `ConfirmDeleteDialog` for destructive deletes.
+
+---
+
 ## 4. Final Verification Checklist
 
 - [ ] `bun run lint` passes across workspace.
 - [ ] `bun run typecheck` passes across workspace.
 - [ ] `bun run build:landing` and `bun run build:studio` succeed.
-- [ ] `bun run test:studio` passes.
+- [ ] `bun run test:studio` passes (including new `/captures` search, filter, and pagination tests).
 - [ ] `apps/landing` hero untouched in quality; lower sections visually cohesive in `en` and `es`.
 - [ ] `apps/studio` has working light + dark modes, cohesive warm cream/forest/charcoal palette, zero fighting legacy CSS in `app.css`.
+- [ ] Deleting a capture in `/captures` requires confirmation via `ConfirmDeleteDialog` (desktop and mobile).
+- [ ] `/captures` search, filters, and pagination run in PostgreSQL (not capped at 50 in memory).
+- [ ] All static UI strings in `apps/studio/inertia/` live in `apps/studio/inertia/i18n/es.ts` (zero mixed-language labels).
 - [ ] Single source of truth for brand tokens and UI brand mark in `packages/brand`.
 
 ---

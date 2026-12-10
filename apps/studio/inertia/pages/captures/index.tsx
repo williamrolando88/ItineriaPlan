@@ -25,6 +25,7 @@ import { DropdownMenuItem } from '~/components/ui/dropdown_menu'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { Select } from '~/components/ui/select'
+import { getCopy } from '~/i18n'
 
 export type CaptureListItem = {
   id: string
@@ -67,6 +68,7 @@ export default function CapturesIndex({
   captures: { data: CaptureListItem[]; meta: CapturesPaginationMeta }
   filters: CapturesFilters
 }>) {
+  const { common, captures: t, confirmDelete } = getCopy()
   const [query, setQuery] = useState(filters.q)
   const [deletingCapture, setDeletingCapture] = useState<CaptureListItem | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -118,18 +120,15 @@ export default function CapturesIndex({
   const { data, meta } = captures
 
   return (
-    <Page
-      title="Capturas"
-      description="Páginas capturadas desde la extensión Chrome listas para inspección."
-    >
+    <Page title={t.title} description={t.description}>
       <Card>
         <CardHeader className="gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>Últimas capturas ({meta.total})</CardTitle>
+            <CardTitle>{t.listHeading(meta.total)}</CardTitle>
             {hasFilters && (
               <Button type="button" variant="ghost" size="sm" onClick={resetFilters}>
                 <X className="size-3.5" aria-hidden="true" />
-                Limpiar filtros
+                {t.clearFilters}
               </Button>
             )}
           </div>
@@ -138,7 +137,7 @@ export default function CapturesIndex({
             <div className="grid gap-2.5 sm:grid-cols-[1fr_13rem_10.5rem]">
               <div className="relative">
                 <Label htmlFor="captures-search" className="sr-only">
-                  Buscar capturas
+                  {t.searchLabel}
                 </Label>
                 <Search
                   className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -149,21 +148,21 @@ export default function CapturesIndex({
                   type="search"
                   value={query}
                   onChange={(e) => handleQueryChange(e.target.value)}
-                  placeholder="Buscar por título o URL…"
+                  placeholder={t.searchPlaceholder}
                   className="pl-9"
                 />
               </div>
 
               <div>
                 <Label htmlFor="captures-provider" className="sr-only">
-                  Filtrar por proveedor
+                  {t.providerFilterLabel}
                 </Label>
                 <Select
                   id="captures-provider"
                   value={filters.provider}
                   onChange={(e) => visitWithFilters({ provider: e.target.value }, 1)}
                 >
-                  <option value="ALL">Todos los proveedores</option>
+                  <option value="ALL">{t.allProviders}</option>
                   {Object.entries(PROVIDER_LABELS).map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
@@ -174,14 +173,14 @@ export default function CapturesIndex({
 
               <div>
                 <Label htmlFor="captures-status" className="sr-only">
-                  Filtrar por estado
+                  {t.statusFilterLabel}
                 </Label>
                 <Select
                   id="captures-status"
                   value={filters.status}
                   onChange={(e) => visitWithFilters({ status: e.target.value }, 1)}
                 >
-                  <option value="ALL">Todos los estados</option>
+                  <option value="ALL">{t.allStatuses}</option>
                   {Object.entries(STATUS_LABELS).map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
@@ -200,21 +199,17 @@ export default function CapturesIndex({
                 <Inbox className="size-5" aria-hidden="true" />
               </div>
               <div className="max-w-md space-y-1">
-                <p className="text-sm font-semibold text-foreground">Sin capturas todavía</p>
+                <p className="text-sm font-semibold text-foreground">{t.emptyTitle}</p>
                 <p className="text-pretty text-xs leading-relaxed text-muted-foreground">
-                  Abre cualquier alojamiento en Airbnb, Booking, Expedia TAAP o Azabache en Chrome,
-                  haz clic en la extensión <strong>ItineriaPlan Clipper</strong> y envía la página
-                  para inspeccionar su HTML limpio aquí.
+                  {t.emptyDescription}
                 </p>
               </div>
             </div>
           ) : data.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-md border border-border bg-background/40 px-6 py-8 text-center">
-              <p className="text-sm text-muted-foreground">
-                Ninguna captura coincide con los filtros actuales.
-              </p>
+              <p className="text-sm text-muted-foreground">{t.emptyFiltered}</p>
               <Button type="button" variant="secondary" size="sm" onClick={resetFilters}>
-                Limpiar filtros
+                {t.clearFilters}
               </Button>
             </div>
           ) : (
@@ -250,27 +245,27 @@ export default function CapturesIndex({
                     <Button asChild variant="secondary" size="sm" className="flex-1">
                       <Link route="captures.show" routeParams={{ id: capture.id }}>
                         <Eye className="size-3.5" aria-hidden="true" />
-                        Ver detalle
+                        {common.viewDetail}
                       </Link>
                     </Button>
-                    <ActionMenu label={`Opciones de ${capture.pageTitle || capture.sourceUrl}`}>
+                    <ActionMenu label={t.optionsAria(capture.pageTitle || capture.sourceUrl)}>
                       {() => (
                         <>
                           <DropdownMenuItem asChild>
                             <a href={`/captures/${capture.id}/raw`}>
-                              <Download aria-hidden="true" /> Descargar HTML
+                              <Download aria-hidden="true" /> {t.downloadHtml}
                             </a>
                           </DropdownMenuItem>
                           <DropdownMenuItem asChild>
                             <a href={capture.sourceUrl} target="_blank" rel="noopener noreferrer">
-                              <ExternalLink aria-hidden="true" /> Abrir URL original
+                              <ExternalLink aria-hidden="true" /> {t.openOriginalUrl}
                             </a>
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             className="text-destructive focus:text-destructive"
                             onSelect={() => setDeletingCapture(capture)}
                           >
-                            <Trash2 aria-hidden="true" /> Eliminar
+                            <Trash2 aria-hidden="true" /> {common.delete}
                           </DropdownMenuItem>
                         </>
                       )}
@@ -282,21 +277,21 @@ export default function CapturesIndex({
                     <Button asChild variant="secondary" size="sm">
                       <Link route="captures.show" routeParams={{ id: capture.id }}>
                         <Eye className="size-3.5" aria-hidden="true" />
-                        Ver
+                        {common.view}
                       </Link>
                     </Button>
                     <Button asChild variant="secondary" size="sm">
                       <a href={`/captures/${capture.id}/raw`}>
                         <Download className="size-3.5" aria-hidden="true" />
-                        HTML
+                        {t.htmlButton}
                       </a>
                     </Button>
-                    <Button asChild variant="ghost" size="icon" title="Abrir URL original">
+                    <Button asChild variant="ghost" size="icon" title={t.openOriginalUrl}>
                       <a
                         href={capture.sourceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label="Abrir URL original"
+                        aria-label={t.openOriginalUrl}
                       >
                         <ExternalLink className="size-3.5" aria-hidden="true" />
                       </a>
@@ -305,8 +300,8 @@ export default function CapturesIndex({
                       type="button"
                       variant="destructive"
                       size="icon"
-                      title="Eliminar"
-                      aria-label="Eliminar captura"
+                      title={common.delete}
+                      aria-label={t.deleteAria}
                       onClick={() => setDeletingCapture(capture)}
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
@@ -320,7 +315,7 @@ export default function CapturesIndex({
           {meta.lastPage > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
               <span className="text-xs text-muted-foreground tabular-nums">
-                Página {meta.currentPage} de {meta.lastPage}
+                {t.pageIndicator(meta.currentPage, meta.lastPage)}
               </span>
               <div className="flex items-center gap-2">
                 <Button
@@ -331,7 +326,7 @@ export default function CapturesIndex({
                   onClick={() => visitWithFilters({}, meta.currentPage - 1)}
                 >
                   <ChevronLeft className="size-3.5" aria-hidden="true" />
-                  Anterior
+                  {t.prevPage}
                 </Button>
                 <Button
                   type="button"
@@ -340,7 +335,7 @@ export default function CapturesIndex({
                   disabled={meta.currentPage >= meta.lastPage}
                   onClick={() => visitWithFilters({}, meta.currentPage + 1)}
                 >
-                  Siguiente
+                  {t.nextPage}
                   <ChevronRight className="size-3.5" aria-hidden="true" />
                 </Button>
               </div>
@@ -352,13 +347,15 @@ export default function CapturesIndex({
       <ConfirmDeleteDialog
         open={deletingCapture !== null}
         onOpenChange={(open) => !open && setDeletingCapture(null)}
-        title="Eliminar captura"
+        title={confirmDelete.captureTitle}
         description={
           deletingCapture
-            ? `Se eliminará permanentemente la captura "${deletingCapture.pageTitle || deletingCapture.sourceUrl}". Esta acción no se puede deshacer.`
+            ? confirmDelete.captureDescription(
+                deletingCapture.pageTitle || deletingCapture.sourceUrl
+              )
             : ''
         }
-        confirmLabel={isDeleting ? 'Eliminando…' : 'Eliminar captura'}
+        confirmLabel={isDeleting ? common.deleting : confirmDelete.captureConfirm}
         processing={isDeleting}
         onConfirm={handleConfirmDelete}
       />

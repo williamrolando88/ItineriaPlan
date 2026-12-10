@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import { usePage } from '@inertiajs/react'
+import { getCopy } from '~/i18n'
 import { Button } from '~/components/ui/button'
 
 const COOKIE = 'app_theme'
@@ -9,6 +10,7 @@ const ONE_YEAR = 60 * 60 * 24 * 365
 export default function ThemeToggle() {
   const page = usePage()
   const [theme, setTheme] = useState<'light' | 'dark'>(page.props.preferences?.theme ?? 'light')
+  const t = getCopy().common
 
   const toggle = () => {
     const next = theme === 'dark' ? 'light' : 'dark'
@@ -18,14 +20,16 @@ export default function ThemeToggle() {
   }
 
   const isDark = theme === 'dark'
+  const label = isDark ? t.switchToLightTheme : t.switchToDarkTheme
+
   return (
     <Button
       type="button"
       variant="outline"
       size="icon"
       onClick={toggle}
-      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-      title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      aria-label={label}
+      title={label}
       className="relative bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
     >
       <Sun

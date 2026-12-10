@@ -6,6 +6,7 @@ import FlashToasts from '~/components/flash_toasts'
 import ThemeToggle from '~/components/theme_toggle'
 import NavLink from '~/components/nav_link'
 import { Button } from '~/components/ui/button'
+import { getCopy } from '~/i18n'
 
 const sidebarNavLinkClass =
   'flex h-10 items-center gap-2.5 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground aria-[current=page]:bg-brand/12 aria-[current=page]:text-brand focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25'
@@ -14,6 +15,8 @@ const bottomNavLinkClass =
   'flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-md px-3 py-1 text-[11px] font-medium text-muted-foreground transition-colors active:bg-secondary/70 aria-[current=page]:text-brand focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25'
 
 export default function AppLayout({ children }: { children: ReactNode }) {
+  const t = getCopy().nav
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground md:flex-row print:block print:bg-white print:text-black">
       {/* Desktop persistent sidebar */}
@@ -22,14 +25,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <Logo size={28} />
         </div>
 
-        <nav className="flex flex-1 flex-col gap-1 p-3" aria-label="Navegación principal">
+        <nav className="flex flex-1 flex-col gap-1 p-3" aria-label={t.mainAria}>
           <NavLink route="dashboard" className={sidebarNavLinkClass}>
             <House className="size-4" aria-hidden="true" />
-            Dashboard
+            {t.dashboard}
           </NavLink>
           <NavLink route="captures.index" className={sidebarNavLinkClass}>
             <Inbox className="size-4" aria-hidden="true" />
-            Capturas
+            {t.captures}
           </NavLink>
         </nav>
 
@@ -38,7 +41,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <Form route="session.destroy" className="flex-1">
             <Button type="submit" variant="secondary" size="sm" className="w-full">
               <LogOut className="size-3.5" aria-hidden="true" />
-              Log out
+              {t.logout}
             </Button>
           </Form>
         </div>
@@ -54,8 +57,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               type="submit"
               variant="outline"
               size="icon"
-              aria-label="Log out"
-              title="Log out"
+              aria-label={t.logout}
+              title={t.logout}
               className="bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               <LogOut className="size-4" aria-hidden="true" />
@@ -71,17 +74,17 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
       {/* Mobile fixed bottom navigation */}
       <nav
-        aria-label="Navegación móvil"
+        aria-label={t.mobileAria}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden print:hidden"
       >
         <div className="grid h-14 grid-cols-2 gap-1 px-3">
           <NavLink route="dashboard" className={bottomNavLinkClass}>
             <House className="size-4.5" aria-hidden="true" />
-            <span>Dashboard</span>
+            <span>{t.dashboard}</span>
           </NavLink>
           <NavLink route="captures.index" className={bottomNavLinkClass}>
             <Inbox className="size-4.5" aria-hidden="true" />
-            <span>Capturas</span>
+            <span>{t.captures}</span>
           </NavLink>
         </div>
       </nav>

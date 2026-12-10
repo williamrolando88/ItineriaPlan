@@ -1,6 +1,7 @@
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
+import { getCopy } from '~/i18n'
 import { cn } from '~/lib/utils'
 
 const Dialog = DialogPrimitive.Root
@@ -21,7 +22,7 @@ const DialogContent = React.forwardRef<
     >
       {children}
       <DialogPrimitive.Close
-        aria-label="Cerrar"
+        aria-label={getCopy().common.close}
         className="absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 cursor-pointer md:size-8"
       >
         <X className="size-4" />

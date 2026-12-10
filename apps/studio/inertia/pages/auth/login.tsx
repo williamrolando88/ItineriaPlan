@@ -1,28 +1,33 @@
 import AuthLayout from '~/layouts/auth'
 import { Form } from '@adonisjs/inertia/react'
+import { Head } from '@inertiajs/react'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
+import { getCopy } from '~/i18n'
 
 export default function Login() {
+  const t = getCopy().auth
+
   return (
     <>
+      <Head title={t.loginTitle} />
       <h1 className="text-balance font-serif text-[28px] leading-tight tracking-tight text-foreground">
-        Welcome back
+        {t.welcomeHeading}
       </h1>
-      <p className="mt-1 text-sm text-muted-foreground">Sign in to continue building.</p>
+      <p className="mt-1 text-sm text-muted-foreground">{t.welcomeSubtitle}</p>
 
       <Form route="session.store">
         {({ errors, processing }) => (
           <div className="mt-6 flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t.emailLabel}</Label>
               <Input
                 id="email"
                 name="email"
                 type="email"
                 autoComplete="username"
-                placeholder="you@example.com"
+                placeholder={t.emailPlaceholder}
                 aria-invalid={errors.email ? 'true' : 'false'}
               />
               {errors.email && (
@@ -31,13 +36,13 @@ export default function Login() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t.passwordLabel}</Label>
               <Input
                 id="password"
                 name="password"
                 type="password"
                 autoComplete="current-password"
-                placeholder="••••••••"
+                placeholder={t.passwordPlaceholder}
                 aria-invalid={errors.password ? 'true' : 'false'}
               />
               {errors.password && (
@@ -46,7 +51,7 @@ export default function Login() {
             </div>
 
             <Button type="submit" className="mt-1 w-full" disabled={processing}>
-              {processing ? 'One moment…' : 'Sign in'}
+              {processing ? t.submittingLabel : t.submitLabel}
             </Button>
           </div>
         )}

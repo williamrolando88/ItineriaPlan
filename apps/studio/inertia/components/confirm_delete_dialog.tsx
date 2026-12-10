@@ -1,4 +1,5 @@
 import { Trash2 } from 'lucide-react'
+import { getCopy } from '~/i18n'
 import { Button } from '~/components/ui/button'
 import {
   Dialog,
@@ -14,8 +15,8 @@ export default function ConfirmDeleteDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = 'Eliminar',
-  cancelLabel = 'Cancelar',
+  confirmLabel,
+  cancelLabel,
   processing = false,
   onConfirm,
 }: {
@@ -28,6 +29,8 @@ export default function ConfirmDeleteDialog({
   processing?: boolean
   onConfirm: () => void
 }) {
+  const t = getCopy().confirmDelete
+
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !processing && onOpenChange(nextOpen)}>
       <DialogContent>
@@ -43,7 +46,7 @@ export default function ConfirmDeleteDialog({
             disabled={processing}
             onClick={() => onOpenChange(false)}
           >
-            {cancelLabel}
+            {cancelLabel ?? t.defaultCancel}
           </Button>
           <Button
             type="button"
@@ -53,7 +56,7 @@ export default function ConfirmDeleteDialog({
             onClick={onConfirm}
           >
             <Trash2 className="size-3.5" aria-hidden="true" />
-            {confirmLabel}
+            {confirmLabel ?? t.defaultConfirm}
           </Button>
         </DialogFooter>
       </DialogContent>

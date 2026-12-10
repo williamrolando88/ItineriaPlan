@@ -2,8 +2,11 @@ import Logo from '~/components/logo'
 import { type ReactNode } from 'react'
 import FlashToasts from '~/components/flash_toasts'
 import ThemeToggle from '~/components/theme_toggle'
+import { getCopy } from '~/i18n'
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
+  const t = getCopy().auth
+
   return (
     <>
       <div className="grid min-h-screen lg:grid-cols-[1.04fr_1fr]">
@@ -26,17 +29,16 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <div className="space-y-4">
             <span className="block h-0.5 w-10 bg-brand" aria-hidden="true" />
             <p className="max-w-[22ch] text-balance font-serif text-[26px] leading-snug tracking-tight text-foreground">
-              Curaduría de viajes, proveedores y capturas de alojamiento en un solo lugar.
+              {t.asideQuote}
             </p>
           </div>
 
           <div>
             <div className="text-[15px] font-semibold tracking-tight text-foreground">
-              ItineriaPlan Studio
+              {t.asidePitchTitle}
             </div>
             <p className="mt-1.5 max-w-[38ch] text-pretty text-[13.5px] leading-relaxed text-muted-foreground">
-              Captura alojamientos desde Chrome, inspecciona HTML limpio y organiza información
-              clave para tus itinerarios.
+              {t.asidePitchBody}
             </p>
           </div>
         </aside>
