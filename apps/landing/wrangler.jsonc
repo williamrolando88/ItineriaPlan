@@ -1,0 +1,11 @@
+{
+  "name": "itineriaplan-landing",
+  "compatibility_date": "2026-12-10",
+  "assets": {
+    "directory": "./dist"
+  },
+  "routes": [
+    { "pattern": "itineriaplan.com", "custom_domain": true },
+    { "pattern": "www.itineriaplan.com", "custom_domain": true }
+  ]
+}
