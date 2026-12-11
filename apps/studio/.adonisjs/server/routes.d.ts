@@ -11,6 +11,7 @@ export type ScannedRoutes = {
     'session.destroy': { paramsTuple?: []; params?: {} }
     'captures.index': { paramsTuple?: []; params?: {} }
     'captures.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'captures.process': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'captures.raw': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'captures.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'extension.ping': { paramsTuple?: []; params?: {} }
@@ -37,6 +38,7 @@ export type ScannedRoutes = {
   POST: {
     'session.store': { paramsTuple?: []; params?: {} }
     'session.destroy': { paramsTuple?: []; params?: {} }
+    'captures.process': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'extension.captures.store': { paramsTuple?: []; params?: {} }
   }
   DELETE: {

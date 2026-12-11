@@ -114,7 +114,7 @@ ItineriaPlan's visual identity is anchored by the existing landing hero (`apps/l
 
 - **Primary Action:** Solid `#306349` fill, `#f4f1de` text, `#3c7357` hover, soft green focus ring (`rgba(48, 99, 73, 0.22)`).
 - **Brand Mark:** Circular or softly-rounded framed `icon.svg` imported from `@itineriaplan/brand`.
-- **Studio Primitives:** Built with shadcn/ui (Radix + Tailwind v4) mapped to `@itineriaplan/brand` CSS variables so light and dark themes stay automatic.
+- **Studio Primitives:** Built with shadcn/ui (Radix + Tailwind v4) mapped to `@itineriaplan/brand` CSS variables (`packages/brand/tokens.css`) so light and dark themes stay automatic.
 
 ## Do's and Don'ts
 

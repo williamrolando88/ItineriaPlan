@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import PageCapture, { CAPTURE_STATUSES } from '#models/page_capture'
-import PageCapturePage from '#models/page_capture_page'
+import Capture, { CAPTURE_STATUSES } from '#models/capture'
+import CaptureRawPage from '#models/capture_raw_page'
+import { processCapture } from '#services/capture_processor'
 import { PLATFORM_TYPES } from '#types/lodging'
 
 const RAW_PREVIEW_CHAR_LIMIT = 120_000
@@ -25,19 +26,19 @@ export default class CapturesController {
     const status = (CAPTURE_STATUSES as readonly string[]).includes(rawStatus) ? rawStatus : 'ALL'
 
     const buildQuery = () => {
-      const query = PageCapture.query()
+      const query = Capture.query()
         .select(
           'id',
           'captureType',
           'sourceUrl',
           'provider',
           'pageTitle',
-          'htmlBytes',
           'status',
           'capturedAt',
+          'processedAt',
           'createdAt'
         )
-        .withCount('pages')
+        .withCount('rawPages')
         .orderBy('createdAt', 'desc')
 
       if (q) {
@@ -71,10 +72,10 @@ export default class CapturesController {
           sourceUrl: capture.sourceUrl,
           provider: capture.provider,
           pageTitle: capture.pageTitle,
-          htmlBytes: capture.htmlBytes,
-          pagesCount: Number(capture.$extras.pages_count ?? 1),
+          rawPagesCount: Number(capture.$extras.rawPages_count ?? 0),
           status: capture.status,
           capturedAt: capture.capturedAt.toISO()!,
+          processedAt: capture.processedAt?.toISO() ?? null,
           createdAt: capture.createdAt.toISO()!,
         })),
         meta: {
@@ -93,10 +94,15 @@ export default class CapturesController {
   }
 
   async show({ params, inertia }: HttpContext) {
-    const capture = await PageCapture.query()
+    const capture = await Capture.query()
       .where('id', params.id)
-      .preload('pages', (query) => query.orderBy('position', 'asc'))
+      .preload('rawPages', (query) => query.orderBy('position', 'asc'))
+      .preload('extractedLodging', (query) => {
+        query.preload('priceItems', (itemsQuery) => itemsQuery.orderBy('display_order', 'asc'))
+      })
       .firstOrFail()
+
+    const lodging = capture.extractedLodging
 
     return inertia.render('captures/show', {
       capture: {
@@ -105,12 +111,12 @@ export default class CapturesController {
         sourceUrl: capture.sourceUrl,
         provider: capture.provider,
         pageTitle: capture.pageTitle,
-        htmlBytes: capture.htmlBytes,
         status: capture.status,
+        errorMessage: capture.errorMessage,
         capturedAt: capture.capturedAt.toISO()!,
         processedAt: capture.processedAt?.toISO() ?? null,
         createdAt: capture.createdAt.toISO()!,
-        pages: capture.pages.map((page) => ({
+        pages: capture.rawPages.map((page) => ({
           id: page.id,
           position: page.position,
           sourceUrl: page.sourceUrl,
@@ -120,17 +126,55 @@ export default class CapturesController {
           rawHtmlPreview: page.rawHtml.slice(0, RAW_PREVIEW_CHAR_LIMIT),
           isPreviewTruncated: page.rawHtml.length > RAW_PREVIEW_CHAR_LIMIT,
         })),
+        extractedLodging: lodging
+          ? {
+              id: lodging.id,
+              provider: lodging.provider,
+              name: lodging.name,
+              sourceUrl: lodging.sourceUrl,
+              nights: lodging.nights,
+              roomsCount: lodging.roomsCount,
+              adultsCount: lodging.adultsCount,
+              childrenCount: lodging.childrenCount,
+              rating: lodging.rating,
+              taxesIncluded: lodging.taxesIncluded,
+              refundable: lodging.refundable,
+              cancellationSummary: lodging.cancellationSummary,
+              breakfastIncluded: lodging.breakfastIncluded,
+              roomSummary: lodging.roomSummary,
+              images: lodging.images,
+              priceItems: lodging.priceItems.map((item) => ({
+                id: item.id,
+                displayOrder: item.displayOrder,
+                kind: item.kind,
+                amount: item.amount,
+                currency: item.currency,
+                label: item.label,
+                dueDate: item.dueDate?.toISODate() ?? null,
+              })),
+            }
+          : null,
       },
     })
   }
 
+  async process({ params, session, response }: HttpContext) {
+    const updated = await processCapture(params.id)
+    if (updated.status === 'processed') {
+      session.flash('success', 'Captura procesada y HTML temporal eliminado.')
+    } else {
+      session.flash('error', updated.errorMessage ?? 'No se pudo procesar la captura.')
+    }
+    return response.redirect().toRoute('captures.show', { id: updated.id })
+  }
+
   async raw({ params, request, response }: HttpContext) {
-    const capture = await PageCapture.findOrFail(params.id)
+    const capture = await Capture.findOrFail(params.id)
     const rawPos = Number.parseInt(String(request.qs().page ?? '1'), 10)
     const position = Number.isFinite(rawPos) && rawPos >= 1 ? rawPos : 1
 
-    const page = await PageCapturePage.query()
-      .where('page_capture_id', capture.id)
+    const page = await CaptureRawPage.query()
+      .where('capture_id', capture.id)
       .where('position', position)
       .firstOrFail()
 
@@ -144,7 +188,7 @@ export default class CapturesController {
   }
 
   async destroy({ params, session, response }: HttpContext) {
-    const capture = await PageCapture.findOrFail(params.id)
+    const capture = await Capture.findOrFail(params.id)
     await capture.delete()
     session.flash('success', 'Captura eliminada.')
     return response.redirect().toRoute('captures.index')

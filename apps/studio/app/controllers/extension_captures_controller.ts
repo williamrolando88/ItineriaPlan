@@ -1,10 +1,11 @@
 import { DateTime } from 'luxon'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
-import PageCapture from '#models/page_capture'
-import PageCapturePage from '#models/page_capture_page'
+import Capture from '#models/capture'
+import CaptureRawPage from '#models/capture_raw_page'
 import { createPageCaptureValidator } from '#validators/page_capture'
 import { detectProvider } from '#services/provider_detector'
+import { canAutoProcess, processCapture } from '#services/capture_processor'
 
 function parseCapturedAt(raw?: string | null): DateTime {
   if (!raw) return DateTime.utc()
@@ -34,23 +35,22 @@ export default class ExtensionCapturesController {
     const provider = detectProvider(firstPage.sourceUrl)
     const totalHtmlBytes = normalizedPages.reduce((sum, page) => sum + page.htmlBytes, 0)
 
-    const capture = await db.transaction(async (trx) => {
-      const created = await PageCapture.create(
+    let capture = await db.transaction(async (trx) => {
+      const created = await Capture.create(
         {
           captureType,
           sourceUrl: firstPage.sourceUrl,
           provider,
           pageTitle: firstPage.pageTitle,
-          htmlBytes: totalHtmlBytes,
           status: 'captured',
           capturedAt: firstPage.capturedAt,
         },
         { client: trx }
       )
 
-      await PageCapturePage.createMany(
+      await CaptureRawPage.createMany(
         normalizedPages.map((page) => ({
-          pageCaptureId: created.id,
+          captureId: created.id,
           ...page,
         })),
         { client: trx }
@@ -59,12 +59,16 @@ export default class ExtensionCapturesController {
       return created
     })
 
+    if (canAutoProcess(capture)) {
+      capture = await processCapture(capture.id)
+    }
+
     return response.created({
       id: capture.id,
       captureType: capture.captureType,
       provider: capture.provider,
       status: capture.status,
-      htmlBytes: capture.htmlBytes,
+      htmlBytes: totalHtmlBytes,
       pagesCount: normalizedPages.length,
     })
   }
