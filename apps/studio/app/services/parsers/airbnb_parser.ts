@@ -4,6 +4,7 @@ import {
   detectCurrency,
   diffDaysIso,
   extractTextLines,
+  formatStayRateLabel,
   loadHtml,
   normalizeRatingTo10,
   parseMoney,
@@ -63,7 +64,8 @@ function parseRoomSummary(ogTitle: string): string | null {
 
 function parseCheckoutPrices(
   lines: string[],
-  defaultCurrency: string
+  defaultCurrency: string,
+  nights: number | null
 ): {
   priceItems: ParsedPriceItem[]
   taxesIncluded: boolean | null
@@ -82,11 +84,12 @@ function parseCheckoutPrices(
     if (/^\d+\s+(?:noches?|nights?)\s*x\s*/i.test(line)) {
       const amount = parseMoney(next)
       if (amount !== null) {
+        const currency = detectCurrency(next, defaultCurrency)
         priceItems.push({
           kind: 'ONLINE_BASE',
           amount,
-          currency: detectCurrency(next, defaultCurrency),
-          label: line,
+          currency,
+          label: formatStayRateLabel(nights, amount, currency),
           dueDate: null,
         })
       }
@@ -101,7 +104,7 @@ function parseCheckoutPrices(
           kind: 'ONLINE_TAX',
           amount,
           currency: detectCurrency(next, defaultCurrency),
-          label: line,
+          label: 'Impuestos y tasas',
           dueDate: null,
         })
         taxesIncluded = true
@@ -117,7 +120,7 @@ function parseCheckoutPrices(
           kind: 'INSTALLMENT',
           amount,
           currency: detectCurrency(next, defaultCurrency),
-          label: line,
+          label: 'Por pagar hoy',
           dueDate: null,
         })
       }
@@ -132,7 +135,7 @@ function parseCheckoutPrices(
           kind: 'INSTALLMENT',
           amount,
           currency: detectCurrency(next, defaultCurrency),
-          label: line,
+          label: 'Segundo pago',
           dueDate: parseSpanishDate(line),
         })
       }
@@ -149,11 +152,12 @@ function parseCheckoutPrices(
           : (section[totalIdx + 2] ?? '')
       const amount = parseMoney(candidate)
       if (amount !== null) {
+        const currency = detectCurrency(candidate, defaultCurrency)
         priceItems.push({
           kind: 'ONLINE_BASE',
           amount,
-          currency: detectCurrency(candidate, defaultCurrency),
-          label: 'Total',
+          currency,
+          label: formatStayRateLabel(nights, amount, currency),
           dueDate: null,
         })
       }
@@ -241,7 +245,11 @@ export function parseAirbnb(pages: RawPageInput[]): ParsedLodging {
 
   const defaultCurrency = p2Params.get('guestCurrency') || 'USD'
   const priceSourceLines = page2 ? p2Lines : p1Lines
-  const { priceItems, taxesIncluded } = parseCheckoutPrices(priceSourceLines, defaultCurrency)
+  const { priceItems, taxesIncluded } = parseCheckoutPrices(
+    priceSourceLines,
+    defaultCurrency,
+    nights
+  )
   const cancellation = parseCancellation(page2 ? p2Lines : p1Lines)
 
   return {

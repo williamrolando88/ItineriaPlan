@@ -4,6 +4,7 @@ import {
   detectCurrency,
   diffDaysIso,
   extractTextLines,
+  formatStayRateLabel,
   loadHtml,
   normalizeRatingTo10,
   parseMoney,
@@ -76,7 +77,7 @@ function parseExpediaPrices(
           kind: 'ONLINE_BASE',
           amount,
           currency,
-          label: line,
+          label: formatStayRateLabel(nightsFromPrice, amount, currency),
           dueDate: null,
         })
       }
@@ -93,7 +94,7 @@ function parseExpediaPrices(
               kind: 'ONLINE_TAX',
               amount,
               currency,
-              label: 'Taxes and fees',
+              label: 'Impuestos y tasas',
               dueDate: null,
             })
             taxesIncluded = true

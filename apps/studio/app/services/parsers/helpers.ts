@@ -53,6 +53,30 @@ export function round2(value: number): number {
   return Math.round(value * 100) / 100
 }
 
+export function formatAmountWithCurrency(amount: number, currency: string): string {
+  const formatted = amount.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  if (currency === 'EUR') return `€${formatted} EUR`
+  if (currency === 'GBP') return `£${formatted} GBP`
+  return `$${formatted} ${currency}`
+}
+
+export function formatStayRateLabel(
+  nights: number | null,
+  totalAmount: number,
+  currency: string,
+  prefix?: string
+): string {
+  if (!nights || nights <= 0) {
+    return prefix ?? 'Alojamiento'
+  }
+  const nightly = round2(totalAmount / nights)
+  const unitText = `${nights} ${nights === 1 ? 'noche' : 'noches'} x ${formatAmountWithCurrency(nightly, currency)}`
+  return prefix ? `${prefix} · ${unitText}` : unitText
+}
+
 export function normalizeRatingTo10(score: number, scale: 5 | 10): number | null {
   if (!Number.isFinite(score) || score <= 0) return null
   const normalized = scale === 5 ? score * 2 : score

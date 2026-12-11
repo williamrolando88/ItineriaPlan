@@ -3,6 +3,7 @@ import {
   dedupeImages,
   detectCurrency,
   extractTextLines,
+  formatStayRateLabel,
   loadHtml,
   normalizeRatingTo10,
   parseMoney,
@@ -32,7 +33,9 @@ function parsePayAtPropertyFees(lines: string[], nights: number): ParsedPriceIte
 
     const isPerNight = /por noche|per night/i.test(suffix)
     const stayAmount = isPerNight ? round2(unitAmount * nights) : unitAmount
-    const label = isPerNight ? `${rawLabel} (${unitAmount} ${currency}/noche)` : rawLabel
+    const label = isPerNight
+      ? formatStayRateLabel(nights, stayAmount, currency, rawLabel)
+      : rawLabel
 
     items.push({
       kind: 'PAY_AT_PROPERTY',
@@ -150,11 +153,12 @@ export function parseAzabache(pages: RawPageInput[]): ParsedLodging {
   if (totalLine) {
     const amount = parseMoney(totalLine)
     if (amount !== null) {
+      const currency = detectCurrency(totalLine, 'USD')
       priceItems.push({
         kind: 'ONLINE_BASE',
         amount,
-        currency: detectCurrency(totalLine, 'USD'),
-        label: 'Precio total alojamiento',
+        currency,
+        label: formatStayRateLabel(nights, amount, currency),
         dueDate: null,
       })
     }

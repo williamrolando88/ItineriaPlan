@@ -59,7 +59,13 @@ test.group('lodging parsers', () => {
         label: '3 noches x $368.47 USD',
         dueDate: null,
       },
-      { kind: 'ONLINE_TAX', amount: 130.26, currency: 'USD', label: 'Impuestos', dueDate: null },
+      {
+        kind: 'ONLINE_TAX',
+        amount: 130.26,
+        currency: 'USD',
+        label: 'Impuestos y tasas',
+        dueDate: null,
+      },
       {
         kind: 'INSTALLMENT',
         amount: 552.7,
@@ -71,7 +77,7 @@ test.group('lodging parsers', () => {
         kind: 'INSTALLMENT',
         amount: 682.98,
         currency: 'USD',
-        label: 'Cargado el 16 de ene de 2027',
+        label: 'Segundo pago',
         dueDate: '2027-01-16',
       },
     ])
@@ -124,14 +130,14 @@ test.group('lodging parsers', () => {
         kind: 'ONLINE_BASE',
         amount: 415.16,
         currency: 'USD',
-        label: '1 room x 2 nights',
+        label: '2 noches x $207.58 USD',
         dueDate: null,
       },
       {
         kind: 'ONLINE_TAX',
         amount: 49.66,
         currency: 'USD',
-        label: 'Taxes and fees',
+        label: 'Impuestos y tasas',
         dueDate: null,
       },
     ])
@@ -186,14 +192,14 @@ test.group('lodging parsers', () => {
         kind: 'ONLINE_BASE',
         amount: 788,
         currency: 'USD',
-        label: 'Precio total alojamiento',
+        label: '2 noches x $394.00 USD',
         dueDate: null,
       },
       {
         kind: 'PAY_AT_PROPERTY',
         amount: 75.26,
         currency: 'USD',
-        label: 'Tasa del alojamiento (37.63 USD/noche)',
+        label: 'Tasa del alojamiento · 2 noches x $37.63 USD',
         dueDate: null,
       },
     ])
