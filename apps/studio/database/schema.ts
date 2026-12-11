@@ -7,9 +7,11 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
-export class PageCapturePageSchema extends BaseModel {
-  static $columns = ['capturedAt', 'createdAt', 'htmlBytes', 'id', 'pageCaptureId', 'pageTitle', 'position', 'rawHtml', 'sourceUrl'] as const
-  $columns = PageCapturePageSchema.$columns
+export class CaptureRawPageSchema extends BaseModel {
+  static $columns = ['captureId', 'capturedAt', 'createdAt', 'htmlBytes', 'id', 'pageTitle', 'position', 'rawHtml', 'sourceUrl'] as const
+  $columns = CaptureRawPageSchema.$columns
+  @column()
+  declare captureId: string
   @column.dateTime()
   declare capturedAt: DateTime
   @column.dateTime({ autoCreate: true })
@@ -18,8 +20,6 @@ export class PageCapturePageSchema extends BaseModel {
   declare htmlBytes: number
   @column({ isPrimary: true })
   declare id: string
-  @column()
-  declare pageCaptureId: string
   @column()
   declare pageTitle: string | null
   @column()
@@ -30,9 +30,9 @@ export class PageCapturePageSchema extends BaseModel {
   declare sourceUrl: string
 }
 
-export class PageCaptureSchema extends BaseModel {
-  static $columns = ['captureType', 'capturedAt', 'createdAt', 'extractedData', 'htmlBytes', 'id', 'pageTitle', 'processedAt', 'provider', 'sourceUrl', 'status'] as const
-  $columns = PageCaptureSchema.$columns
+export class CaptureSchema extends BaseModel {
+  static $columns = ['captureType', 'capturedAt', 'createdAt', 'errorMessage', 'id', 'pageTitle', 'processedAt', 'provider', 'sourceUrl', 'status'] as const
+  $columns = CaptureSchema.$columns
   @column()
   declare captureType: string
   @column.dateTime()
@@ -40,9 +40,7 @@ export class PageCaptureSchema extends BaseModel {
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
-  declare extractedData: Record<string, unknown> | null
-  @column()
-  declare htmlBytes: number
+  declare errorMessage: string | null
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -55,6 +53,70 @@ export class PageCaptureSchema extends BaseModel {
   declare sourceUrl: string
   @column()
   declare status: string
+}
+
+export class ExtractedLodgingPriceItemSchema extends BaseModel {
+  static $columns = ['amount', 'createdAt', 'currency', 'displayOrder', 'dueDate', 'extractedLodgingId', 'id', 'kind', 'label'] as const
+  $columns = ExtractedLodgingPriceItemSchema.$columns
+  @column()
+  declare amount: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare currency: string
+  @column()
+  declare displayOrder: number
+  @column.date()
+  declare dueDate: DateTime | null
+  @column()
+  declare extractedLodgingId: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare kind: string
+  @column()
+  declare label: string
+}
+
+export class ExtractedLodgingSchema extends BaseModel {
+  static $columns = ['adultsCount', 'breakfastIncluded', 'cancellationSummary', 'captureId', 'childrenCount', 'createdAt', 'id', 'images', 'name', 'nights', 'provider', 'rating', 'refundable', 'roomSummary', 'roomsCount', 'sourceUrl', 'taxesIncluded', 'updatedAt'] as const
+  $columns = ExtractedLodgingSchema.$columns
+  @column()
+  declare adultsCount: number | null
+  @column()
+  declare breakfastIncluded: boolean | null
+  @column()
+  declare cancellationSummary: string | null
+  @column()
+  declare captureId: string
+  @column()
+  declare childrenCount: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare images: string[]
+  @column()
+  declare name: string | null
+  @column()
+  declare nights: number | null
+  @column()
+  declare provider: string
+  @column()
+  declare rating: number | null
+  @column()
+  declare refundable: string
+  @column()
+  declare roomSummary: string | null
+  @column()
+  declare roomsCount: number | null
+  @column()
+  declare sourceUrl: string
+  @column()
+  declare taxesIncluded: boolean | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class UserSchema extends BaseModel {

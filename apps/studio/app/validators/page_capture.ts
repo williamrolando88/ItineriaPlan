@@ -1,5 +1,5 @@
 import vine from '@vinejs/vine'
-import { CAPTURE_TYPES } from '#models/page_capture'
+import { CAPTURE_TYPES } from '#models/capture'
 
 const capturedPageSchema = vine.object({
   url: vine

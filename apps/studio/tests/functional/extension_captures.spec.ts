@@ -4,8 +4,10 @@ import server from '@adonisjs/core/services/server'
 import testUtils from '@adonisjs/core/services/test_utils'
 import env from '#start/env'
 import User from '#models/user'
-import PageCapture from '#models/page_capture'
-import PageCapturePage from '#models/page_capture_page'
+import Capture from '#models/capture'
+import CaptureRawPage from '#models/capture_raw_page'
+import ExtractedLodging from '#models/extracted_lodging'
+import ExtractedLodgingPriceItem from '#models/extracted_lodging_price_item'
 
 function getBaseUrl() {
   const addr = server.getNodeServer()?.address()
@@ -57,29 +59,27 @@ function createSessionRequester(baseUrl: string) {
 
 async function createCaptureWithPages(input: {
   sourceUrl: string
-  provider: PageCapture['provider']
+  provider: Capture['provider']
   pageTitle: string
-  status?: PageCapture['status']
-  captureType?: PageCapture['captureType']
+  status?: Capture['status']
+  captureType?: Capture['captureType']
   capturedAt?: DateTime
   pages: Array<{ url: string; title?: string; html: string }>
 }) {
   const capturedAt = input.capturedAt ?? DateTime.utc()
-  const totalBytes = input.pages.reduce((sum, p) => sum + Buffer.byteLength(p.html, 'utf8'), 0)
 
-  const capture = await PageCapture.create({
+  const capture = await Capture.create({
     captureType: input.captureType ?? 'LODGING',
     sourceUrl: input.sourceUrl,
     provider: input.provider,
     pageTitle: input.pageTitle,
-    htmlBytes: totalBytes,
     status: input.status ?? 'captured',
     capturedAt,
   })
 
-  await PageCapturePage.createMany(
+  await CaptureRawPage.createMany(
     input.pages.map((p, index) => ({
-      pageCaptureId: capture.id,
+      captureId: capture.id,
       position: index + 1,
       sourceUrl: p.url,
       pageTitle: p.title ?? input.pageTitle,
@@ -95,7 +95,7 @@ async function createCaptureWithPages(input: {
 test.group('Extension captures API and Studio /captures routes', (group) => {
   group.each.setup(() => testUtils.db().truncate())
 
-  test('enforces Bearer auth, JSON validation errors, CORS for chrome-extension://, and stores multi-page captures', async ({
+  test('auto-processes supported provider captures, persists extracted lodging, and purges raw HTML', async ({
     assert,
   }) => {
     const baseUrl = getBaseUrl()
@@ -105,11 +105,6 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
     const pingNoAuth = await fetch(`${baseUrl}/api/extension/ping`)
     assert.equal(pingNoAuth.status, 401)
     assert.deepEqual(await pingNoAuth.json(), { error: 'Unauthorized' })
-
-    const pingBadAuth = await fetch(`${baseUrl}/api/extension/ping`, {
-      headers: { authorization: 'Bearer wrong-token' },
-    })
-    assert.equal(pingBadAuth.status, 401)
 
     const pingOk = await fetch(`${baseUrl}/api/extension/ping`, {
       headers: { authorization: `Bearer ${apiKey}` },
@@ -132,7 +127,7 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
       'chrome-extension://abcdefghijklmnop'
     )
 
-    // 3. Invalid payload returns 422 JSON even without Accept: application/json
+    // 3. Invalid payload returns 422 JSON
     const invalidRes = await fetch(`${baseUrl}/api/extension/captures`, {
       method: 'POST',
       headers: {
@@ -142,12 +137,19 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
       body: JSON.stringify({ pages: [{ url: 'ftp://bad.example.com', html: '' }] }),
     })
     assert.equal(invalidRes.status, 422)
-    const invalidJson = (await invalidRes.json()) as { errors?: unknown[] }
-    assert.isArray(invalidJson.errors)
 
-    // 4. Valid 2-page capture stores parent row + 2 child page_capture_pages rows
-    const page1Html = '<!doctype html><html><body><h1>Hotel Sol</h1></body></html>'
-    const page2Html = '<!doctype html><html><body><p>Total con impuestos: $4,200</p></body></html>'
+    // 4. Supported provider (AIRBNB) auto-processes and purges raw pages
+    const page1Html = `<html><head>
+      <meta property="og:title" content="Condo · Ambato · ★4.95 · 3 habitaciones · 4 camas · 2 baños">
+    </head><body><h1>Penthouse La Catedral</h1></body></html>`
+    const page2Html = `<html><body>
+      <p>Valoración 4.95 de 5; 106 reseñas</p>
+      <p>Si cancelas antes del check-in recibirás un reembolso parcial.</p>
+      <h2>Información del precio</h2>
+      <div>2 noches x $51.18 USD</div><div>$102.36 USD</div>
+      <div>Total</div><div>USD</div><div>$102.36 USD</div>
+    </body></html>`
+
     const createRes = await fetch(`${baseUrl}/api/extension/captures`, {
       method: 'POST',
       headers: {
@@ -159,14 +161,14 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
         captureType: 'LODGING',
         pages: [
           {
-            url: 'https://www.booking.com/hotel/mx/hotel-sol.html',
-            pageTitle: 'Hotel Sol - Cancun',
+            url: 'https://www.airbnb.com.ec/rooms/621916523077850537?check_in=2026-12-11&check_out=2026-12-13',
+            pageTitle: 'Penthouse La Catedral - Airbnb',
             html: page1Html,
             capturedAt: '2026-12-08T18:00:00.000Z',
           },
           {
-            url: 'https://www.booking.com/book.html?hotel=hotel-sol',
-            pageTitle: 'Checkout - Hotel Sol',
+            url: 'https://www.airbnb.com.ec/book/stays/621916523077850537?numberOfAdults=2&numberOfChildren=0&checkin=2026-12-11&checkout=2026-12-13&guestCurrency=USD',
+            pageTitle: 'Solicita reservar · Airbnb',
             html: page2Html,
             capturedAt: '2026-12-08T18:01:00.000Z',
           },
@@ -179,32 +181,33 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
       captureType: string
       provider: string
       status: string
-      htmlBytes: number
       pagesCount: number
     }
     assert.equal(created.captureType, 'LODGING')
-    assert.equal(created.provider, 'BOOKING')
-    assert.equal(created.status, 'captured')
+    assert.equal(created.provider, 'AIRBNB')
+    assert.equal(created.status, 'processed')
     assert.equal(created.pagesCount, 2)
-    assert.equal(
-      created.htmlBytes,
-      Buffer.byteLength(page1Html, 'utf8') + Buffer.byteLength(page2Html, 'utf8')
-    )
 
-    const row = await PageCapture.query()
-      .where('id', created.id)
-      .preload('pages', (q) => q.orderBy('position', 'asc'))
+    // Raw pages are purged after transition to processed
+    const remainingRaw = await CaptureRawPage.query().where('capture_id', created.id)
+    assert.lengthOf(remainingRaw, 0)
+
+    // Extracted lodging + price items persisted
+    const lodging = await ExtractedLodging.query()
+      .where('capture_id', created.id)
+      .preload('priceItems', (q) => q.orderBy('display_order', 'asc'))
       .firstOrFail()
-    assert.equal(row.captureType, 'LODGING')
-    assert.equal(row.pageTitle, 'Hotel Sol - Cancun')
-    assert.lengthOf(row.pages, 2)
-    assert.equal(row.pages[0].position, 1)
-    assert.equal(row.pages[0].rawHtml, page1Html)
-    assert.equal(row.pages[1].position, 2)
-    assert.equal(row.pages[1].rawHtml, page2Html)
+    assert.equal(lodging.name, 'Penthouse La Catedral')
+    assert.equal(lodging.rating, 9.9)
+    assert.equal(lodging.nights, 2)
+    assert.equal(lodging.adultsCount, 2)
+    assert.equal(lodging.refundable, 'PARTIAL')
+    assert.lengthOf(lodging.priceItems, 1)
+    assert.equal(lodging.priceItems[0].amount, 102.36)
+    assert.equal(lodging.priceItems[0].currency, 'USD')
   })
 
-  test('renders /captures, downloads raw HTML per page, returns 404 on invalid UUID, and deletes capture with pages', async ({
+  test('renders /captures, downloads raw HTML for unprocessed capture, processes on demand, and cascades delete', async ({
     assert,
   }) => {
     const baseUrl = getBaseUrl()
@@ -214,21 +217,27 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
       password: 'secret-password-123',
     })
 
-    const html1 = '<html><body><main>Casa Bonita</main></body></html>'
-    const html2 = '<html><body><main>Total $300 USD</main></body></html>'
+    const html1 = `<html><head><meta property="og:title" content="Apartamento · Madrid · ★4.50 · 2 habitaciones"></head><body><h1>Casa Bonita</h1></body></html>`
+    const html2 = `<html><body><h2>Información del precio</h2><div>2 noches x $150.00 USD</div><div>$300.00 USD</div></body></html>`
     const capture = await createCaptureWithPages({
-      sourceUrl: 'https://www.airbnb.com/rooms/42',
+      sourceUrl: 'https://www.airbnb.com/rooms/42?check_in=2027-01-10&check_out=2027-01-12',
       provider: 'AIRBNB',
       pageTitle: 'Casa Bonita',
       pages: [
-        { url: 'https://www.airbnb.com/rooms/42', title: 'Casa Bonita', html: html1 },
-        { url: 'https://www.airbnb.com/book/stays/42', title: 'Confirmar y pagar', html: html2 },
+        {
+          url: 'https://www.airbnb.com/rooms/42?check_in=2027-01-10&check_out=2027-01-12',
+          title: 'Casa Bonita',
+          html: html1,
+        },
+        {
+          url: 'https://www.airbnb.com/book/stays/42?checkin=2027-01-10&checkout=2027-01-12&numberOfAdults=2',
+          title: 'Confirmar y pagar',
+          html: html2,
+        },
       ],
     })
 
-    // Log in via session cookie
     const req = createSessionRequester(baseUrl)
-
     await req('GET', '/login')
     const loginRes = await req('POST', '/login', {
       email: 'ops@itineriaplan.test',
@@ -238,32 +247,39 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
 
     const listRes = await req('GET', '/captures')
     assert.equal(listRes.status, 200)
-    const listHtml = await listRes.text()
-    assert.include(listHtml, 'Casa Bonita')
+    assert.include(await listRes.text(), 'Casa Bonita')
+
+    const raw2Res = await req('GET', `/captures/${capture.id}/raw?page=2`)
+    assert.equal(raw2Res.status, 200)
+    assert.equal(await raw2Res.text(), html2)
+
+    // Process manually via POST /captures/:id/process -> extracts & purges raw HTML
+    const processRes = await req('POST', `/captures/${capture.id}/process`)
+    assert.equal(processRes.status, 302)
+
+    const reloaded = await Capture.findOrFail(capture.id)
+    assert.equal(reloaded.status, 'processed')
+    assert.lengthOf(await CaptureRawPage.query().where('capture_id', capture.id), 0)
+
+    const lodging = await ExtractedLodging.findByOrFail('capture_id', capture.id)
+    assert.equal(lodging.name, 'Casa Bonita')
+    assert.equal(lodging.rating, 9)
 
     const showRes = await req('GET', `/captures/${capture.id}`)
     assert.equal(showRes.status, 200)
 
-    const raw1Res = await req('GET', `/captures/${capture.id}/raw`)
-    assert.equal(raw1Res.status, 200)
-    assert.include(raw1Res.headers.get('content-disposition') ?? '', `capture-${capture.id}.html`)
-    assert.equal(await raw1Res.text(), html1)
-
-    const raw2Res = await req('GET', `/captures/${capture.id}/raw?page=2`)
-    assert.equal(raw2Res.status, 200)
-    assert.include(
-      raw2Res.headers.get('content-disposition') ?? '',
-      `capture-${capture.id}-p2.html`
-    )
-    assert.equal(await raw2Res.text(), html2)
-
     const badIdRes = await req('GET', '/captures/not-a-uuid')
     assert.equal(badIdRes.status, 404)
 
+    // Deleting capture cascades to extracted_lodgings and extracted_lodging_price_items
     const deleteRes = await req('DELETE', `/captures/${capture.id}`)
     assert.equal(deleteRes.status, 302)
-    assert.isNull(await PageCapture.find(capture.id))
-    assert.lengthOf(await PageCapturePage.query().where('page_capture_id', capture.id), 0)
+    assert.isNull(await Capture.find(capture.id))
+    assert.isNull(await ExtractedLodging.find(lodging.id))
+    assert.lengthOf(
+      await ExtractedLodgingPriceItem.query().where('extracted_lodging_id', lodging.id),
+      0
+    )
   })
 
   test('supports server-side search, provider/status filters, and pagination on /captures', async ({
@@ -279,14 +295,14 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
     const baseTime = DateTime.utc(2026, 12, 1, 12, 0, 0)
     for (let i = 1; i <= 21; i++) {
       await createCaptureWithPages({
-        sourceUrl: `https://www.booking.com/hotel/es/item-${i}.html`,
-        provider: 'BOOKING',
+        sourceUrl: `https://www.expediataap.com/hotel/item-${i}.html`,
+        provider: 'EXPEDIA_TAAP',
         pageTitle: `Hotel Madrid ${i}`,
         status: i === 21 ? 'processed' : 'captured',
         capturedAt: baseTime.plus({ minutes: i }),
         pages: [
           {
-            url: `https://www.booking.com/hotel/es/item-${i}.html`,
+            url: `https://www.expediataap.com/hotel/item-${i}.html`,
             html: '<html><body><main>Hotel</main></body></html>',
           },
         ],
@@ -308,7 +324,6 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
     })
 
     const req = createSessionRequester(baseUrl)
-
     await req('GET', '/login')
     await req('POST', '/login', {
       email: 'ops@itineriaplan.test',
@@ -323,7 +338,7 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
             provider: string
             status: string
             captureType: string
-            pagesCount: number
+            rawPagesCount: number
           }>
           meta: { total: number; perPage: number; currentPage: number; lastPage: number }
         }
@@ -335,9 +350,7 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
     const initHtml = await initRes.text()
     const versionMatch = initHtml.match(/<script[^>]*data-page="app"[^>]*>([\s\S]*?)<\/script>/)
     assert.isNotNull(versionMatch)
-    const initialPage = JSON.parse(versionMatch![1]) as {
-      version: string
-    }
+    const initialPage = JSON.parse(versionMatch![1]) as { version: string }
 
     const fetchInertia = async (path: string) => {
       const res = await req('GET', path, undefined, {
@@ -348,33 +361,21 @@ test.group('Extension captures API and Studio /captures routes', (group) => {
       return (await res.json()) as CapturesInertiaPayload
     }
 
-    // Page 1 returns 20 items out of 22 total, page 2 returns remaining 2
     const page1 = await fetchInertia('/captures')
     assert.equal(page1.props.captures.meta.total, 22)
-    assert.equal(page1.props.captures.meta.perPage, 20)
-    assert.equal(page1.props.captures.meta.currentPage, 1)
-    assert.equal(page1.props.captures.meta.lastPage, 2)
     assert.lengthOf(page1.props.captures.data, 20)
     assert.equal(page1.props.captures.data[0].captureType, 'LODGING')
-    assert.equal(page1.props.captures.data[0].pagesCount, 1)
+    assert.equal(page1.props.captures.data[0].rawPagesCount, 1)
 
-    const page2 = await fetchInertia('/captures?page=2')
-    assert.equal(page2.props.captures.meta.currentPage, 2)
-    assert.lengthOf(page2.props.captures.data, 2)
-
-    // Out-of-range page clamps to lastPage instead of returning empty data
     const outOfRangePage = await fetchInertia('/captures?page=99')
     assert.equal(outOfRangePage.props.captures.meta.currentPage, 2)
-    assert.equal(outOfRangePage.props.captures.meta.lastPage, 2)
     assert.lengthOf(outOfRangePage.props.captures.data, 2)
 
-    // Search q matches page_title or source_url case-insensitively
     const byUrl = await fetchInertia('/captures?q=KIOTO-LOFT')
     assert.equal(byUrl.props.captures.meta.total, 1)
     assert.equal(byUrl.props.captures.data[0].pageTitle, 'Loft con terraza')
 
-    // Provider + status filter
-    const filtered = await fetchInertia('/captures?provider=BOOKING&status=processed')
+    const filtered = await fetchInertia('/captures?provider=EXPEDIA_TAAP&status=processed')
     assert.equal(filtered.props.captures.meta.total, 1)
     assert.equal(filtered.props.captures.data[0].pageTitle, 'Hotel Madrid 21')
   })

@@ -2,9 +2,15 @@ import { type SchemaRules } from '@adonisjs/lucid/types/schema_generator'
 
 export default {
   tables: {
-    page_captures: {
+    extracted_lodgings: {
       columns: {
-        extracted_data: { tsType: 'Record<string, unknown>', decorator: '@column()' },
+        images: { tsType: 'string[]', decorator: '@column()' },
+        rating: { tsType: 'number', decorator: '@column()' },
+      },
+    },
+    extracted_lodging_price_items: {
+      columns: {
+        amount: { tsType: 'number', decorator: '@column()' },
       },
     },
   },

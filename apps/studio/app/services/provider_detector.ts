@@ -11,9 +11,6 @@ export function detectProvider(url: string): PlatformType {
   if (/(^|\.)airbnb\.[a-z.]+$/.test(host)) {
     return 'AIRBNB'
   }
-  if (host === 'booking.com' || host.endsWith('.booking.com')) {
-    return 'BOOKING'
-  }
   if (/(^|\.)expedia(taap)?\.[a-z.]+$/.test(host)) {
     return 'EXPEDIA_TAAP'
   }

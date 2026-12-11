@@ -17,13 +17,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import {
-  CAPTURE_TYPE_LABELS,
-  formatDateTime,
-  formatKb,
-  PROVIDER_LABELS,
-  STATUS_LABELS,
-} from '~/lib/captures'
+import { CAPTURE_TYPE_LABELS, formatDateTime, PROVIDER_LABELS, STATUS_LABELS } from '~/lib/captures'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
@@ -39,10 +33,10 @@ export type CaptureListItem = {
   sourceUrl: string
   provider: string
   pageTitle: string | null
-  htmlBytes: number
-  pagesCount: number
+  rawPagesCount: number
   status: string
   capturedAt: string
+  processedAt: string | null
   createdAt: string
 }
 
@@ -252,8 +246,9 @@ export default function CapturesIndex({
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
                       <span>{formatDateTime(capture.capturedAt)}</span>
-                      <span>{t.pagesBadge(capture.pagesCount)}</span>
-                      <span className="font-mono">{formatKb(capture.htmlBytes)}</span>
+                      {capture.rawPagesCount > 0 && (
+                        <span>{t.pagesBadge(capture.rawPagesCount)}</span>
+                      )}
                       <span className="max-w-full truncate sm:max-w-105">{capture.sourceUrl}</span>
                     </div>
                   </Link>
@@ -269,11 +264,13 @@ export default function CapturesIndex({
                     <ActionMenu label={t.optionsAria(capture.pageTitle || capture.sourceUrl)}>
                       {() => (
                         <>
-                          <DropdownMenuItem asChild>
-                            <a href={`/captures/${capture.id}/raw`}>
-                              <Download aria-hidden="true" /> {t.downloadHtml}
-                            </a>
-                          </DropdownMenuItem>
+                          {capture.rawPagesCount > 0 && (
+                            <DropdownMenuItem asChild>
+                              <a href={`/captures/${capture.id}/raw`}>
+                                <Download aria-hidden="true" /> {t.downloadHtml}
+                              </a>
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem asChild>
                             <a href={capture.sourceUrl} target="_blank" rel="noopener noreferrer">
                               <ExternalLink aria-hidden="true" /> {t.openOriginalUrl}
@@ -298,12 +295,14 @@ export default function CapturesIndex({
                         {common.view}
                       </Link>
                     </Button>
-                    <Button asChild variant="secondary" size="sm">
-                      <a href={`/captures/${capture.id}/raw`}>
-                        <Download className="size-3.5" aria-hidden="true" />
-                        {t.htmlButton}
-                      </a>
-                    </Button>
+                    {capture.rawPagesCount > 0 && (
+                      <Button asChild variant="secondary" size="sm">
+                        <a href={`/captures/${capture.id}/raw`}>
+                          <Download className="size-3.5" aria-hidden="true" />
+                          {t.htmlButton}
+                        </a>
+                      </Button>
+                    )}
                     <Button asChild variant="ghost" size="icon" title={t.openOriginalUrl}>
                       <a
                         href={capture.sourceUrl}
