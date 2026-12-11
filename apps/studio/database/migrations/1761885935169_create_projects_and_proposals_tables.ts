@@ -125,13 +125,13 @@ export default class extends BaseSchema {
   }
 
   async down() {
-    this.schema.dropTable('lodging_options')
-    this.schema.dropTable('stages')
+    this.schema.dropTableIfExists('lodging_options')
+    this.schema.dropTableIfExists('stages')
     this.schema.raw(
-      'ALTER TABLE projects DROP CONSTRAINT IF EXISTS projects_active_proposal_id_foreign'
+      'ALTER TABLE IF EXISTS projects DROP CONSTRAINT IF EXISTS projects_active_proposal_id_foreign'
     )
-    this.schema.dropTable('proposals')
-    this.schema.dropTable('travelers')
-    this.schema.dropTable('projects')
+    this.schema.dropTableIfExists('proposals')
+    this.schema.dropTableIfExists('travelers')
+    this.schema.dropTableIfExists('projects')
   }
 }
