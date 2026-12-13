@@ -3,7 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import Capture from '#models/capture'
 import CaptureRawPage from '#models/capture_raw_page'
-import { createPageCaptureValidator } from '#validators/page_capture'
+import { createCaptureValidator } from '#validators/capture'
 import { detectProvider } from '#services/provider_detector'
 import { canAutoProcess, processCapture } from '#services/capture_processor'
 
@@ -19,7 +19,7 @@ export default class ExtensionCapturesController {
   }
 
   async store({ request, response }: HttpContext) {
-    const payload = await request.validateUsing(createPageCaptureValidator)
+    const payload = await request.validateUsing(createCaptureValidator)
     const captureType = payload.captureType ?? 'LODGING'
 
     const normalizedPages = payload.pages.map((page, index) => ({

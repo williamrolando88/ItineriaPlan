@@ -12,7 +12,7 @@ const capturedPageSchema = vine.object({
   capturedAt: vine.string().trim().nullable().optional(),
 })
 
-export const createPageCaptureValidator = vine.create({
+export const createCaptureValidator = vine.create({
   captureType: vine.enum(CAPTURE_TYPES).optional(),
   pages: vine.array(capturedPageSchema).minLength(1).maxLength(10),
 })
