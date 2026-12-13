@@ -50,6 +50,12 @@ const routes = {
     tokens: [[0,"captures"],[1,"id"]],
     types: placeholder as Registry['captures.show']['types'],
   },
+  'captures.process': {
+    methods: ["POST"],
+    pattern: '/captures/:id/process',
+    tokens: [[0,"captures"],[1,"id"],[0,"process"]],
+    types: placeholder as Registry['captures.process']['types'],
+  },
   'captures.raw': {
     methods: ["GET","HEAD"],
     pattern: '/captures/:id/raw',

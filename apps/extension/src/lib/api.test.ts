@@ -45,7 +45,7 @@ describe('extension API client', () => {
         JSON.stringify({
           id: 'cap-123',
           captureType: 'LODGING',
-          provider: 'BOOKING',
+          provider: 'AIRBNB',
           status: 'captured',
           htmlBytes: 420,
           pagesCount: 2,
@@ -60,13 +60,13 @@ describe('extension API client', () => {
         captureType: 'LODGING',
         pages: [
           {
-            url: 'https://www.booking.com/hotel/1',
+            url: 'https://www.airbnb.com/rooms/1',
             pageTitle: 'Hotel Test',
             html: '<html></html>',
             capturedAt: '2026-12-08T12:00:00.000Z',
           },
           {
-            url: 'https://www.booking.com/checkout/1',
+            url: 'https://www.airbnb.com/book/stays/1',
             pageTitle: 'Checkout',
             html: '<html><body>$100</body></html>',
             capturedAt: '2026-12-08T12:01:00.000Z',
@@ -82,13 +82,13 @@ describe('extension API client', () => {
       captureType: 'LODGING',
       pages: [
         {
-          url: 'https://www.booking.com/hotel/1',
+          url: 'https://www.airbnb.com/rooms/1',
           pageTitle: 'Hotel Test',
           html: '<html></html>',
           capturedAt: '2026-12-08T12:00:00.000Z',
         },
         {
-          url: 'https://www.booking.com/checkout/1',
+          url: 'https://www.airbnb.com/book/stays/1',
           pageTitle: 'Checkout',
           html: '<html><body>$100</body></html>',
           capturedAt: '2026-12-08T12:01:00.000Z',
@@ -100,7 +100,7 @@ describe('extension API client', () => {
       data: {
         id: 'cap-123',
         captureType: 'LODGING',
-        provider: 'BOOKING',
+        provider: 'AIRBNB',
         status: 'captured',
         htmlBytes: 420,
         pagesCount: 2,

@@ -39,6 +39,7 @@ router
 
     router.get('/captures', [controllers.Captures, 'index']).as('captures.index')
     router.get('/captures/:id', [controllers.Captures, 'show']).as('captures.show')
+    router.post('/captures/:id/process', [controllers.Captures, 'process']).as('captures.process')
     router.get('/captures/:id/raw', [controllers.Captures, 'raw']).as('captures.raw')
     router.delete('/captures/:id', [controllers.Captures, 'destroy']).as('captures.destroy')
   })

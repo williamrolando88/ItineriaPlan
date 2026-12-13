@@ -12,6 +12,7 @@ export interface ApiDefinition {
   captures: {
     index: typeof routes['captures.index']
     show: typeof routes['captures.show']
+    process: typeof routes['captures.process']
     raw: typeof routes['captures.raw']
     destroy: typeof routes['captures.destroy']
   }

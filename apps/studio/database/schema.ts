@@ -7,48 +7,11 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
-export class LodgingOptionSchema extends BaseModel {
-  static $columns = ['breakfastIncluded', 'createdAt', 'description', 'id', 'images', 'localTaxAmount', 'localTaxCurrency', 'locationReference', 'name', 'platform', 'rating', 'refundable', 'sourceUrl', 'stageId', 'taxesIncluded', 'totalAmount', 'totalCurrency'] as const
-  $columns = LodgingOptionSchema.$columns
+export class CaptureRawPageSchema extends BaseModel {
+  static $columns = ['captureId', 'capturedAt', 'createdAt', 'htmlBytes', 'id', 'pageTitle', 'position', 'rawHtml', 'sourceUrl'] as const
+  $columns = CaptureRawPageSchema.$columns
   @column()
-  declare breakfastIncluded: boolean
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
-  @column()
-  declare description: string
-  @column({ isPrimary: true })
-  declare id: string
-  @column()
-  declare images: string[]
-  @column()
-  declare localTaxAmount: number | null
-  @column()
-  declare localTaxCurrency: string | null
-  @column()
-  declare locationReference: string | null
-  @column()
-  declare name: string
-  @column()
-  declare platform: string
-  @column()
-  declare rating: number | null
-  @column()
-  declare refundable: string
-  @column()
-  declare sourceUrl: string
-  @column()
-  declare stageId: string
-  @column()
-  declare taxesIncluded: boolean
-  @column()
-  declare totalAmount: number
-  @column()
-  declare totalCurrency: string
-}
-
-export class PageCapturePageSchema extends BaseModel {
-  static $columns = ['capturedAt', 'createdAt', 'htmlBytes', 'id', 'pageCaptureId', 'pageTitle', 'position', 'rawHtml', 'sourceUrl'] as const
-  $columns = PageCapturePageSchema.$columns
+  declare captureId: string
   @column.dateTime()
   declare capturedAt: DateTime
   @column.dateTime({ autoCreate: true })
@@ -57,8 +20,6 @@ export class PageCapturePageSchema extends BaseModel {
   declare htmlBytes: number
   @column({ isPrimary: true })
   declare id: string
-  @column()
-  declare pageCaptureId: string
   @column()
   declare pageTitle: string | null
   @column()
@@ -69,9 +30,9 @@ export class PageCapturePageSchema extends BaseModel {
   declare sourceUrl: string
 }
 
-export class PageCaptureSchema extends BaseModel {
-  static $columns = ['captureType', 'capturedAt', 'createdAt', 'extractedData', 'htmlBytes', 'id', 'pageTitle', 'processedAt', 'provider', 'sourceUrl', 'status'] as const
-  $columns = PageCaptureSchema.$columns
+export class CaptureSchema extends BaseModel {
+  static $columns = ['captureType', 'capturedAt', 'createdAt', 'errorMessage', 'id', 'pageTitle', 'processedAt', 'provider', 'sourceUrl', 'status'] as const
+  $columns = CaptureSchema.$columns
   @column()
   declare captureType: string
   @column.dateTime()
@@ -79,9 +40,7 @@ export class PageCaptureSchema extends BaseModel {
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
-  declare extractedData: Record<string, unknown> | null
-  @column()
-  declare htmlBytes: number
+  declare errorMessage: string | null
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -96,78 +55,68 @@ export class PageCaptureSchema extends BaseModel {
   declare status: string
 }
 
-export class ProjectSchema extends BaseModel {
-  static $columns = ['activeProposalId', 'createdAt', 'endDate', 'id', 'name', 'startDate', 'status'] as const
-  $columns = ProjectSchema.$columns
+export class ExtractedLodgingPriceItemSchema extends BaseModel {
+  static $columns = ['amount', 'createdAt', 'currency', 'displayOrder', 'dueDate', 'extractedLodgingId', 'id', 'kind', 'label'] as const
+  $columns = ExtractedLodgingPriceItemSchema.$columns
   @column()
-  declare activeProposalId: string | null
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
-  @column.date()
-  declare endDate: DateTime
-  @column({ isPrimary: true })
-  declare id: string
-  @column()
-  declare name: string
-  @column.date()
-  declare startDate: DateTime
-  @column()
-  declare status: string
-}
-
-export class ProposalSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'notes', 'projectId', 'roomsCount'] as const
-  $columns = ProposalSchema.$columns
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
-  @column({ isPrimary: true })
-  declare id: string
-  @column()
-  declare notes: string[] | null
-  @column()
-  declare projectId: string
-  @column()
-  declare roomsCount: number
-}
-
-export class StageSchema extends BaseModel {
-  static $columns = ['checkIn', 'checkOut', 'city', 'id', 'proposalId'] as const
-  $columns = StageSchema.$columns
-  @column.date()
-  declare checkIn: DateTime
-  @column.date()
-  declare checkOut: DateTime
-  @column()
-  declare city: string
-  @column({ isPrimary: true })
-  declare id: string
-  @column()
-  declare proposalId: string
-}
-
-export class TravelerSchema extends BaseModel {
-  static $columns = ['birthDate', 'createdAt', 'documentNumber', 'documentType', 'firstName', 'id', 'maternalSurname', 'middleName', 'paternalSurname', 'projectId'] as const
-  $columns = TravelerSchema.$columns
-  @column.date()
-  declare birthDate: DateTime
+  declare amount: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
-  declare documentNumber: string
+  declare currency: string
   @column()
-  declare documentType: string
+  declare displayOrder: number
+  @column.date()
+  declare dueDate: DateTime | null
   @column()
-  declare firstName: string
+  declare extractedLodgingId: string
   @column({ isPrimary: true })
   declare id: string
   @column()
-  declare maternalSurname: string | null
+  declare kind: string
   @column()
-  declare middleName: string | null
+  declare label: string
+}
+
+export class ExtractedLodgingSchema extends BaseModel {
+  static $columns = ['adultsCount', 'breakfastIncluded', 'cancellationSummary', 'captureId', 'childrenCount', 'createdAt', 'id', 'images', 'name', 'nights', 'provider', 'rating', 'refundable', 'roomSummary', 'roomsCount', 'sourceUrl', 'taxesIncluded', 'updatedAt'] as const
+  $columns = ExtractedLodgingSchema.$columns
   @column()
-  declare paternalSurname: string
+  declare adultsCount: number | null
   @column()
-  declare projectId: string
+  declare breakfastIncluded: boolean | null
+  @column()
+  declare cancellationSummary: string | null
+  @column()
+  declare captureId: string
+  @column()
+  declare childrenCount: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare images: string[]
+  @column()
+  declare name: string | null
+  @column()
+  declare nights: number | null
+  @column()
+  declare provider: string
+  @column()
+  declare rating: number | null
+  @column()
+  declare refundable: string
+  @column()
+  declare roomSummary: string | null
+  @column()
+  declare roomsCount: number | null
+  @column()
+  declare sourceUrl: string
+  @column()
+  declare taxesIncluded: boolean | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class UserSchema extends BaseModel {

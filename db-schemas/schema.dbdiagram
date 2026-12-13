@@ -8,34 +8,34 @@
     "relationshipMode": "All",
     "tablePositions": [
       {
-        "name": "proposals",
+        "name": "users",
         "schemaName": "public",
         "x": 12,
         "y": 12
       },
       {
-        "name": "stages",
-        "schemaName": "public",
-        "x": 518.0263671875,
-        "y": 12
-      },
-      {
-        "name": "lodging_options",
-        "schemaName": "public",
-        "x": 969.70654296875,
-        "y": 12
-      },
-      {
-        "name": "projects",
+        "name": "extracted_lodgings",
         "schemaName": "public",
         "x": 12,
-        "y": 638
+        "y": 756
       },
       {
-        "name": "travelers",
+        "name": "captures",
         "schemaName": "public",
-        "x": 296.91162109375,
-        "y": 638
+        "x": -394.82074061205253,
+        "y": 819.013357434198
+      },
+      {
+        "name": "capture_raw_pages",
+        "schemaName": "public",
+        "x": 12,
+        "y": 1460.4090309330131
+      },
+      {
+        "name": "extracted_lodging_price_items",
+        "schemaName": "public",
+        "x": 459.61613521381844,
+        "y": 756
       }
     ],
     "tableGroupCollapseStates": [],
@@ -43,75 +43,90 @@
     "referencePaths": [
       {
         "firstFieldNames": [
-          "proposal_id"
+          "page_capture_id"
         ],
-        "firstTableName": "stages",
+        "firstTableName": "page_capture_pages",
         "firstSchemaName": "public",
         "firstRelation": "*",
         "secondFieldNames": [
           "id"
         ],
-        "secondTableName": "proposals",
+        "secondTableName": "page_captures",
         "secondSchemaName": "public",
         "secondRelation": "1",
         "checkPoints": []
       },
       {
         "firstFieldNames": [
-          "stage_id"
+          "page_capture_id"
         ],
-        "firstTableName": "lodging_options",
-        "firstSchemaName": "public",
-        "firstRelation": "*",
-        "secondFieldNames": [
-          "id"
-        ],
-        "secondTableName": "stages",
-        "secondSchemaName": "public",
-        "secondRelation": "1",
-        "checkPoints": []
-      },
-      {
-        "firstFieldNames": [
-          "project_id"
-        ],
-        "firstTableName": "travelers",
-        "firstSchemaName": "public",
-        "firstRelation": "*",
-        "secondFieldNames": [
-          "id"
-        ],
-        "secondTableName": "projects",
-        "secondSchemaName": "public",
-        "secondRelation": "1",
-        "checkPoints": []
-      },
-      {
-        "firstFieldNames": [
-          "project_id"
-        ],
-        "firstTableName": "proposals",
-        "firstSchemaName": "public",
-        "firstRelation": "*",
-        "secondFieldNames": [
-          "id"
-        ],
-        "secondTableName": "projects",
-        "secondSchemaName": "public",
-        "secondRelation": "1",
-        "checkPoints": []
-      },
-      {
-        "firstFieldNames": [
-          "active_proposal_id"
-        ],
-        "firstTableName": "projects",
+        "firstTableName": "extracted_lodgings",
         "firstSchemaName": "public",
         "firstRelation": "1",
         "secondFieldNames": [
           "id"
         ],
-        "secondTableName": "proposals",
+        "secondTableName": "page_captures",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "extracted_lodging_id"
+        ],
+        "firstTableName": "extracted_lodging_payment_parts",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "extracted_lodgings",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "capture_id"
+        ],
+        "firstTableName": "capture_raw_pages",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "captures",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "capture_id"
+        ],
+        "firstTableName": "extracted_lodgings",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "captures",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "extracted_lodging_id"
+        ],
+        "firstTableName": "extracted_lodging_price_items",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "extracted_lodgings",
         "secondSchemaName": "public",
         "secondRelation": "1",
         "checkPoints": []

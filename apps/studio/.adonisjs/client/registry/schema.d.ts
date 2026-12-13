@@ -99,6 +99,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['show']>>>
     }
   }
+  'captures.process': {
+    methods: ["POST"]
+    pattern: '/captures/:id/process'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['process']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['process']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['process']>>>
+    }
+  }
   'captures.raw': {
     methods: ["GET","HEAD"]
     pattern: '/captures/:id/raw'
