@@ -1,0 +1,229 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { DateTime } from 'luxon'
+import app from '@adonisjs/core/services/app'
+import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
+import env from '#start/env'
+import MediaCatalog from '#models/media_catalog'
+import Publication from '#models/publication'
+import SocialTemplate from '#models/social_template'
+import { mergeContentIntoLayout, type ContentMergeInput } from '#services/scene_merger'
+import {
+  PUBLICATION_STATUSES,
+  RENDERED_FILENAME_REGEX,
+  type MediaType,
+  type PublicationStatus,
+} from '#types/social'
+import { createPostValidator, updatePostValidator } from '#validators/social'
+
+function getSocialMediaDir(): string {
+  return env.get('SOCIAL_MEDIA_DIR') || app.tmpPath('social-media')
+}
+
+function buildRenderedUrl(filename: string | null): string | null {
+  if (!filename) return null
+  const baseUrl = env.get('APP_URL').replace(/\/+$/, '')
+  return `${baseUrl}/social-media/${filename}`
+}
+
+function serializePost(post: Publication) {
+  return {
+    id: post.id,
+    templateId: post.templateId,
+    mediaIds: post.mediaIds,
+    mediaType: post.mediaType,
+    platform: post.platform,
+    caption: post.caption,
+    sceneJson: post.sceneJson,
+    renderedMediaPath: post.renderedMediaPath,
+    renderedUrl: buildRenderedUrl(post.renderedMediaPath),
+    status: post.status,
+    scheduledFor: post.scheduledFor?.toISO() ?? null,
+    externalPostId: post.externalPostId,
+    publishedAt: post.publishedAt?.toISO() ?? null,
+    createdAt: post.createdAt.toISO(),
+  }
+}
+
+export default class SocialPostsController {
+  async index({ request, response }: HttpContext) {
+    const statusParam = request.qs().status as string | undefined
+    const query = Publication.query().orderBy('created_at', 'desc').limit(50)
+
+    if (statusParam) {
+      if (!PUBLICATION_STATUSES.includes(statusParam as PublicationStatus)) {
+        return response.unprocessableEntity({ error: 'Invalid status filter' })
+      }
+      query.where('status', statusParam)
+    }
+
+    const posts = await query
+    return response.ok({ items: posts.map(serializePost) })
+  }
+
+  async store({ request, response }: HttpContext) {
+    const payload = await request.validateUsing(createPostValidator)
+
+    let template: SocialTemplate | null = null
+    if (payload.templateSlug) {
+      template = await SocialTemplate.findBy('slug', payload.templateSlug)
+      if (!template) {
+        return response.notFound({ error: `Template '${payload.templateSlug}' not found` })
+      }
+    }
+
+    const mediaType: MediaType = payload.mediaType ?? template?.mediaType ?? 'image'
+    const aspectRatio = template?.aspectRatio ?? (mediaType === 'video' ? '9:16' : '4:5')
+    const mediaIds = payload.mediaIds ?? []
+
+    const mediaAssetMap = new Map<string, string>()
+    if (mediaIds.length > 0) {
+      const mediaRows = await MediaCatalog.query().whereIn('id', mediaIds)
+      for (const row of mediaRows) {
+        if (row.immichAssetId) {
+          mediaAssetMap.set(row.id, row.immichAssetId)
+        }
+      }
+    }
+
+    const sceneJson: Record<string, unknown> = payload.sceneJson
+      ? payload.sceneJson
+      : (mergeContentIntoLayout(
+          template?.layoutJson ?? { scenes: [] },
+          payload.content as ContentMergeInput | undefined,
+          mediaAssetMap,
+          {
+            templateSlug: template?.slug ?? 'custom',
+            mediaType,
+            aspectRatio,
+          }
+        ) as unknown as Record<string, unknown>)
+
+    const scheduledFor = payload.scheduledFor ? DateTime.fromISO(payload.scheduledFor) : null
+    if (scheduledFor && !scheduledFor.isValid) {
+      return response.unprocessableEntity({ error: 'Invalid scheduledFor ISO timestamp' })
+    }
+
+    const post = await Publication.create({
+      templateId: template?.id ?? null,
+      mediaIds,
+      mediaType,
+      platform: payload.platform,
+      caption: payload.caption ?? '',
+      sceneJson,
+      renderedMediaPath: null,
+      status: 'draft',
+      scheduledFor,
+    })
+
+    return response.created(serializePost(post))
+  }
+
+  async update({ params, request, response }: HttpContext) {
+    const payload = await request.validateUsing(updatePostValidator)
+
+    const parsedScheduledFor =
+      payload.scheduledFor === undefined
+        ? undefined
+        : payload.scheduledFor
+          ? DateTime.fromISO(payload.scheduledFor)
+          : null
+    if (parsedScheduledFor && !parsedScheduledFor.isValid) {
+      return response.unprocessableEntity({ error: 'Invalid scheduledFor ISO timestamp' })
+    }
+
+    const parsedPublishedAt =
+      payload.publishedAt === undefined
+        ? undefined
+        : payload.publishedAt
+          ? DateTime.fromISO(payload.publishedAt)
+          : null
+    if (parsedPublishedAt && !parsedPublishedAt.isValid) {
+      return response.unprocessableEntity({ error: 'Invalid publishedAt ISO timestamp' })
+    }
+
+    const updated = await db.transaction(async (trx) => {
+      const post = await Publication.query({ client: trx })
+        .where('id', params.id)
+        .forUpdate()
+        .first()
+      if (!post) {
+        return null
+      }
+
+      const nextStatus = payload.status ?? post.status
+      // Only count media usage on the first transition to published
+      const firstPublish =
+        post.status !== 'published' && post.publishedAt === null && nextStatus === 'published'
+      const publishedAt =
+        parsedPublishedAt === undefined
+          ? firstPublish
+            ? DateTime.utc()
+            : post.publishedAt
+          : parsedPublishedAt
+
+      post.useTransaction(trx)
+      post.merge({
+        status: nextStatus,
+        caption: payload.caption ?? post.caption,
+        sceneJson: payload.sceneJson ?? post.sceneJson,
+        renderedMediaPath:
+          payload.renderedMediaPath === undefined
+            ? post.renderedMediaPath
+            : payload.renderedMediaPath,
+        externalPostId:
+          payload.externalPostId === undefined ? post.externalPostId : payload.externalPostId,
+        scheduledFor: parsedScheduledFor === undefined ? post.scheduledFor : parsedScheduledFor,
+        publishedAt,
+      })
+      await post.save()
+
+      if (firstPublish && post.mediaIds.length > 0 && publishedAt) {
+        await trx
+          .from('media_catalog')
+          .whereIn('id', post.mediaIds)
+          .update({
+            last_used_at: publishedAt.toSQL(),
+            use_count: trx.raw('use_count + 1'),
+            updated_at: DateTime.utc().toSQL(),
+          })
+      }
+
+      return post
+    })
+
+    if (!updated) {
+      return response.notFound({ error: 'Publication not found' })
+    }
+
+    return response.ok(serializePost(updated))
+  }
+
+  async serveMedia({ params, response }: HttpContext) {
+    const filename = String(params.filename ?? '')
+    if (!RENDERED_FILENAME_REGEX.test(filename)) {
+      return response.notFound({ error: 'Not found' })
+    }
+
+    // Only expose rendered files for ready or published posts (never drafts)
+    const post = await Publication.query()
+      .where('rendered_media_path', filename)
+      .whereIn('status', ['ready', 'published'])
+      .first()
+
+    if (!post) {
+      return response.notFound({ error: 'Not found' })
+    }
+
+    const filePath = join(getSocialMediaDir(), filename)
+    if (!existsSync(filePath)) {
+      return response.notFound({ error: 'File not found' })
+    }
+
+    const contentType = filename.toLowerCase().endsWith('.mp4') ? 'video/mp4' : 'image/png'
+    response.header('content-type', contentType)
+    response.header('cache-control', 'public, max-age=86400')
+    return response.download(filePath)
+  }
+}

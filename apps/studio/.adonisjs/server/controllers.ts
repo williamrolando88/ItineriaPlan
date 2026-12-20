@@ -7,4 +7,6 @@ export const controllers = {
   Captures: () => import('#controllers/captures_controller'),
   ExtensionCaptures: () => import('#controllers/extension_captures_controller'),
   Session: () => import('#controllers/session_controller'),
+  SocialMedia: () => import('#controllers/social_media_controller'),
+  SocialPosts: () => import('#controllers/social_posts_controller'),
 }

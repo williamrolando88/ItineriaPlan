@@ -119,6 +119,93 @@ export class ExtractedLodgingSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class MediaCatalogSchema extends BaseModel {
+  static $columns = ['aspectRatio', 'attribution', 'createdAt', 'embedding', 'id', 'immichAssetId', 'lastUsedAt', 'location', 'source', 'story', 'tags', 'takenAt', 'updatedAt', 'useCount'] as const
+  $columns = MediaCatalogSchema.$columns
+  @column()
+  declare aspectRatio: string
+  @column()
+  declare attribution: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare embedding: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare immichAssetId: string | null
+  @column.dateTime()
+  declare lastUsedAt: DateTime | null
+  @column()
+  declare location: string | null
+  @column()
+  declare source: string
+  @column()
+  declare story: string
+  @column()
+  declare tags: string[]
+  @column.dateTime()
+  declare takenAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare useCount: number
+}
+
+export class PublicationSchema extends BaseModel {
+  static $columns = ['caption', 'createdAt', 'externalPostId', 'id', 'mediaIds', 'mediaType', 'platform', 'publishedAt', 'renderedMediaPath', 'sceneJson', 'scheduledFor', 'status', 'templateId', 'updatedAt'] as const
+  $columns = PublicationSchema.$columns
+  @column()
+  declare caption: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare externalPostId: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare mediaIds: string[]
+  @column()
+  declare mediaType: string
+  @column()
+  declare platform: string
+  @column.dateTime()
+  declare publishedAt: DateTime | null
+  @column()
+  declare renderedMediaPath: string | null
+  @column()
+  declare sceneJson: Record<string, unknown>
+  @column.dateTime()
+  declare scheduledFor: DateTime | null
+  @column()
+  declare status: string
+  @column()
+  declare templateId: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class SocialTemplateSchema extends BaseModel {
+  static $columns = ['aspectRatio', 'createdAt', 'id', 'layoutJson', 'mediaType', 'name', 'slug', 'updatedAt'] as const
+  $columns = SocialTemplateSchema.$columns
+  @column()
+  declare aspectRatio: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare layoutJson: Record<string, unknown>
+  @column()
+  declare mediaType: string
+  @column()
+  declare name: string
+  @column()
+  declare slug: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class UserSchema extends BaseModel {
   static $columns = ['createdAt', 'email', 'fullName', 'id', 'password', 'updatedAt'] as const
   $columns = UserSchema.$columns

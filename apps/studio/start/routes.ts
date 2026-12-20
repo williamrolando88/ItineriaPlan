@@ -55,3 +55,34 @@ router
   })
   .prefix('/api/extension')
   .use(middleware.extensionAuth())
+
+router
+  .group(() => {
+    router.post('/media', [controllers.SocialMedia, 'upsert']).as('social.media.upsert')
+    router.post('/media/search', [controllers.SocialMedia, 'search']).as('social.media.search')
+    router.get('/posts', [controllers.SocialPosts, 'index']).as('social.posts.index')
+    router.post('/posts', [controllers.SocialPosts, 'store']).as('social.posts.store')
+    router
+      .patch('/posts/:id', [controllers.SocialPosts, 'update'])
+      .where('id', uuid)
+      .as('social.posts.update')
+  })
+  .prefix('/api/social')
+  .use(middleware.socialAuth())
+
+router
+  .get('/api/internal/immich/:assetId/:variant', [controllers.SocialMedia, 'proxyImmich'])
+  .where('assetId', uuid)
+  .where('variant', /^(original|thumbnail)$/)
+  .use(middleware.socialAuth())
+  .as('internal.immich.proxy')
+
+router
+  .get('/social/immich/:assetId/preview', [controllers.SocialMedia, 'proxyImmich'])
+  .where('assetId', uuid)
+  .use(middleware.auth())
+  .as('social.immich.preview')
+
+router
+  .get('/social-media/:filename', [controllers.SocialPosts, 'serveMedia'])
+  .as('social.media.serve')
