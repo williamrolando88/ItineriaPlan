@@ -42,6 +42,16 @@ router
     router.post('/captures/:id/process', [controllers.Captures, 'process']).as('captures.process')
     router.get('/captures/:id/raw', [controllers.Captures, 'raw']).as('captures.raw')
     router.delete('/captures/:id', [controllers.Captures, 'destroy']).as('captures.destroy')
+
+    router.get('/social', [controllers.SocialStudio, 'index']).as('social.index')
+    router.get('/social/:id', [controllers.SocialStudio, 'show']).as('social.show')
+    router.patch('/social/:id', [controllers.SocialStudio, 'update']).as('social.update')
+    router
+      .post('/social/:id/render-approve', [controllers.SocialStudio, 'renderApprove'])
+      .as('social.renderApprove')
+    router
+      .post('/social/:id/mark-published', [controllers.SocialStudio, 'markPublished'])
+      .as('social.markPublished')
   })
   .where('id', uuid)
   .use(middleware.auth())
@@ -66,6 +76,10 @@ router
       .patch('/posts/:id', [controllers.SocialPosts, 'update'])
       .where('id', uuid)
       .as('social.posts.update')
+    router
+      .post('/posts/:id/render', [controllers.SocialPosts, 'render'])
+      .where('id', uuid)
+      .as('social.posts.render')
   })
   .prefix('/api/social')
   .use(middleware.socialAuth())

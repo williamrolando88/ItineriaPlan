@@ -17,6 +17,7 @@ export const es = {
     mobileAria: 'Navegación móvil',
     dashboard: 'Dashboard',
     captures: 'Capturas',
+    social: 'Social',
     logout: 'Cerrar sesión',
     signIn: 'Iniciar sesión',
   },

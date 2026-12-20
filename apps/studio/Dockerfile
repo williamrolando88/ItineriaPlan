@@ -10,10 +10,12 @@ COPY apps/studio/package.json ./apps/studio/
 COPY apps/landing/package.json ./apps/landing/
 COPY apps/extension/package.json ./apps/extension/
 COPY packages/brand/package.json ./packages/brand/
+COPY packages/social-templates/package.json ./packages/social-templates/
 
 RUN bun install --filter studio --frozen-lockfile
 
 COPY packages/brand ./packages/brand
+COPY packages/social-templates ./packages/social-templates
 COPY apps/studio ./apps/studio
 
 RUN bun run build:studio && \
@@ -34,5 +36,7 @@ EXPOSE 3333
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:3333/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+
+USER node
 
 CMD ["sh", "-c", "node ace migration:run --force --no-schema-generate && exec node bin/server.js"]

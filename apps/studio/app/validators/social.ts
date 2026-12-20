@@ -42,6 +42,7 @@ export const createPostValidator = vine.create(
     content: vine.record(vine.any()).optional(),
     sceneJson: vine.record(vine.any()).optional(),
     scheduledFor: vine.string().optional().nullable(),
+    renderNow: vine.boolean().optional(),
   })
 )
 

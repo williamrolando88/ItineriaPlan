@@ -1,6 +1,6 @@
 import Logo from '~/components/logo'
 import { type ReactNode } from 'react'
-import { House, Inbox, LogOut } from 'lucide-react'
+import { House, Inbox, LogOut, Sparkles } from 'lucide-react'
 import { Form } from '@adonisjs/inertia/react'
 import FlashToasts from '~/components/flash_toasts'
 import ThemeToggle from '~/components/theme_toggle'
@@ -33,6 +33,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <NavLink route="captures.index" className={sidebarNavLinkClass}>
             <Inbox className="size-4" aria-hidden="true" />
             {t.captures}
+          </NavLink>
+          <NavLink route="social.index" className={sidebarNavLinkClass}>
+            <Sparkles className="size-4" aria-hidden="true" />
+            {t.social}
           </NavLink>
         </nav>
 
@@ -77,7 +81,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         aria-label={t.mobileAria}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden print:hidden"
       >
-        <div className="grid h-14 grid-cols-2 gap-1 px-3">
+        <div className="grid h-14 grid-cols-3 gap-1 px-3">
           <NavLink route="dashboard" className={bottomNavLinkClass}>
             <House className="size-4.5" aria-hidden="true" />
             <span>{t.dashboard}</span>
@@ -85,6 +89,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <NavLink route="captures.index" className={bottomNavLinkClass}>
             <Inbox className="size-4.5" aria-hidden="true" />
             <span>{t.captures}</span>
+          </NavLink>
+          <NavLink route="social.index" className={bottomNavLinkClass}>
+            <Sparkles className="size-4.5" aria-hidden="true" />
+            <span>{t.social}</span>
           </NavLink>
         </div>
       </nav>

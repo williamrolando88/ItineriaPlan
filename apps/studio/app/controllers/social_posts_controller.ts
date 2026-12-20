@@ -9,6 +9,7 @@ import MediaCatalog from '#models/media_catalog'
 import Publication from '#models/publication'
 import SocialTemplate from '#models/social_template'
 import { mergeContentIntoLayout, type ContentMergeInput } from '#services/scene_merger'
+import { renderPublicationAsset } from '#services/renderer_client'
 import {
   PUBLICATION_STATUSES,
   RENDERED_FILENAME_REGEX,
@@ -117,6 +118,22 @@ export default class SocialPostsController {
       scheduledFor,
     })
 
+    if (payload.renderNow) {
+      try {
+        const rendered = await renderPublicationAsset({
+          mediaType: post.mediaType,
+          sceneJson: post.sceneJson,
+        })
+        post.renderedMediaPath = rendered.outputFilename
+        await post.save()
+      } catch (err) {
+        return response.badGateway({
+          error: err instanceof Error ? err.message : 'Render failed',
+          post: serializePost(post),
+        })
+      }
+    }
+
     return response.created(serializePost(post))
   }
 
@@ -198,6 +215,30 @@ export default class SocialPostsController {
     }
 
     return response.ok(serializePost(updated))
+  }
+
+  async render({ params, response }: HttpContext) {
+    const post = await Publication.find(params.id)
+    if (!post) {
+      return response.notFound({ error: 'Publication not found' })
+    }
+
+    try {
+      const rendered = await renderPublicationAsset({
+        mediaType: post.mediaType,
+        sceneJson: post.sceneJson,
+      })
+      post.renderedMediaPath = rendered.outputFilename
+      await post.save()
+      return response.ok({
+        ...serializePost(post),
+        render: { bytes: rendered.bytes, durationMs: rendered.durationMs },
+      })
+    } catch (err) {
+      return response.badGateway({
+        error: err instanceof Error ? err.message : 'Render failed',
+      })
+    }
   }
 
   async serveMedia({ params, response }: HttpContext) {

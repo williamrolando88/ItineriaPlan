@@ -138,6 +138,71 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/captures_controller').default['destroy']>>>
     }
   }
+  'social.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/social'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['index']>>>
+    }
+  }
+  'social.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/social/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['show']>>>
+    }
+  }
+  'social.update': {
+    methods: ["PATCH"]
+    pattern: '/social/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['update']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['update']>>>
+    }
+  }
+  'social.renderApprove': {
+    methods: ["POST"]
+    pattern: '/social/:id/render-approve'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['renderApprove']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['renderApprove']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['renderApprove']>>>
+    }
+  }
+  'social.markPublished': {
+    methods: ["POST"]
+    pattern: '/social/:id/mark-published'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['markPublished']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['markPublished']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['markPublished']>>>
+    }
+  }
   'extension.ping': {
     methods: ["GET","HEAD"]
     pattern: '/api/extension/ping'
@@ -155,13 +220,130 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/api/extension/captures'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/page_capture').createPageCaptureValidator)>>
+      body: ExtractBody<InferInput<(typeof import('#validators/capture').createCaptureValidator)>>
       paramsTuple: []
       params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/page_capture').createPageCaptureValidator)>>
+      query: ExtractQuery<InferInput<(typeof import('#validators/capture').createCaptureValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/extension_captures_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/extension_captures_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/extension_captures_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'social.media.upsert': {
+    methods: ["POST"]
+    pattern: '/api/social/media'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/social').upsertMediaValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/social').upsertMediaValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['upsert']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['upsert']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['upsert']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'social.media.search': {
+    methods: ["POST"]
+    pattern: '/api/social/media/search'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/social').searchMediaValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/social').searchMediaValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['search']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['search']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['search']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'social.posts.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/social/posts'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['index']>>>
+    }
+  }
+  'social.posts.store': {
+    methods: ["POST"]
+    pattern: '/api/social/posts'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/social').createPostValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/social').createPostValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'social.posts.update': {
+    methods: ["PATCH"]
+    pattern: '/api/social/posts/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/social').updatePostValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/social').updatePostValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'social.posts.render': {
+    methods: ["POST"]
+    pattern: '/api/social/posts/:id/render'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['render']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['render']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['render']>>>
+    }
+  }
+  'internal.immich.proxy': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/internal/immich/:assetId/:variant'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { assetId: ParamValue; variant: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['proxyImmich']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['proxyImmich']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['proxyImmich']>>>
+    }
+  }
+  'social.immich.preview': {
+    methods: ["GET","HEAD"]
+    pattern: '/social/immich/:assetId/preview'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { assetId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['proxyImmich']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['proxyImmich']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['proxyImmich']>>>
+    }
+  }
+  'social.media.serve': {
+    methods: ["GET","HEAD"]
+    pattern: '/social-media/:filename'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { filename: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['serveMedia']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['serveMedia']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['serveMedia']>>>
     }
   }
 }

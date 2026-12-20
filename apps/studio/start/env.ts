@@ -41,4 +41,5 @@ export default await Env.create(new URL('../', import.meta.url), {
   SOCIAL_MEDIA_DIR: Env.schema.string.optional(),
   IMMICH_URL: Env.schema.string.optional(),
   IMMICH_API_KEY: Env.schema.secret.optional(),
+  RENDERER_URL: Env.schema.string.optional(),
 })
