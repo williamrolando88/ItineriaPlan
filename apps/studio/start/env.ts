@@ -35,4 +35,10 @@ export default await Env.create(new URL('../', import.meta.url), {
   // Extension API
   EXTENSION_API_KEY: Env.schema.secret(),
   EXTENSION_ALLOWED_ORIGIN: Env.schema.string.optional(),
+
+  // Social Media Pipeline
+  SOCIAL_API_KEY: Env.schema.secret.optional(),
+  SOCIAL_MEDIA_DIR: Env.schema.string.optional(),
+  IMMICH_URL: Env.schema.string.optional(),
+  IMMICH_API_KEY: Env.schema.secret.optional(),
 })

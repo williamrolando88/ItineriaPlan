@@ -13,5 +13,22 @@ export default {
         amount: { tsType: 'number', decorator: '@column()' },
       },
     },
+    media_catalog: {
+      columns: {
+        tags: { tsType: 'string[]', decorator: '@column()' },
+        embedding: { tsType: 'string', decorator: '@column()' },
+      },
+    },
+    social_templates: {
+      columns: {
+        layout_json: { tsType: 'Record<string, unknown>', decorator: '@column()' },
+      },
+    },
+    publications: {
+      columns: {
+        media_ids: { tsType: 'string[]', decorator: '@column()' },
+        scene_json: { tsType: 'Record<string, unknown>', decorator: '@column()' },
+      },
+    },
   },
 } satisfies SchemaRules
