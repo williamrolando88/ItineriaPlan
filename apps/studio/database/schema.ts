@@ -186,14 +186,20 @@ export class PublicationSchema extends BaseModel {
 }
 
 export class SocialTemplateSchema extends BaseModel {
-  static $columns = ['aspectRatio', 'createdAt', 'id', 'layoutJson', 'mediaType', 'name', 'slug', 'updatedAt'] as const
+  static $columns = ['aspectRatio', 'createdAt', 'createdBy', 'description', 'id', 'lastUsedAt', 'layoutJson', 'mediaType', 'name', 'parentTemplateId', 'slots', 'slug', 'status', 'tags', 'updatedAt', 'useCount'] as const
   $columns = SocialTemplateSchema.$columns
   @column()
   declare aspectRatio: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare createdBy: string
+  @column()
+  declare description: string
   @column({ isPrimary: true })
   declare id: string
+  @column.dateTime()
+  declare lastUsedAt: DateTime | null
   @column()
   declare layoutJson: Record<string, unknown>
   @column()
@@ -201,9 +207,19 @@ export class SocialTemplateSchema extends BaseModel {
   @column()
   declare name: string
   @column()
+  declare parentTemplateId: string | null
+  @column()
+  declare slots: any
+  @column()
   declare slug: string
+  @column()
+  declare status: string
+  @column()
+  declare tags: any
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+  @column()
+  declare useCount: number
 }
 
 export class UserSchema extends BaseModel {

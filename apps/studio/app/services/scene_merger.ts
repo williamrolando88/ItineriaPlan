@@ -45,10 +45,12 @@ export function mergeContentIntoLayout(
       const immichAssetId = mediaAssetMap.get(mediaId)
       if (immichAssetId) {
         nextBackground.imageUrl = `/api/internal/immich/${immichAssetId}/original`
+        nextBackground.type = 'media'
       }
     }
     if (typeof patch.imageUrl === 'string' && isAllowedSocialImageUrl(patch.imageUrl)) {
       nextBackground.imageUrl = patch.imageUrl
+      nextBackground.type = 'media'
     }
     if (typeof patch.objectPosition === 'string') {
       nextBackground.objectPosition = patch.objectPosition
