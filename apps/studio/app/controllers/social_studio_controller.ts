@@ -7,7 +7,7 @@ import SocialTemplate from '#models/social_template'
 import { serializeTemplateSummary } from '#controllers/social_templates_controller'
 import { buildRenderedUrl, renderPublicationAsset } from '#services/renderer_client'
 import { incrementUsageCounters } from '#services/social_usage'
-import { validateSceneJson } from '@itineriaplan/social-templates/validator'
+import { isBrandColorToken, validateSceneJson } from '@itineriaplan/social-templates/validator'
 import {
   PUBLICATION_STATUS,
   PUBLICATION_STATUSES,
@@ -39,6 +39,50 @@ function serializeStudioPost(post: Publication, options?: { includeTemplate?: bo
         }
       : {}),
   }
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function deriveTemplateSlots(sceneJson: Record<string, unknown>): string[] {
+  const slots = new Set<string>()
+  const scenes = Array.isArray(sceneJson.scenes) ? sceneJson.scenes : []
+  for (const scene of scenes) {
+    if (!isPlainObject(scene)) continue
+    const background = isPlainObject(scene.background) ? scene.background : undefined
+    if (background?.type === 'media') {
+      slots.add('mediaId')
+    }
+    const elements = Array.isArray(scene.elements) ? scene.elements : []
+    for (const el of elements) {
+      if (!isPlainObject(el)) continue
+      const type = el.type
+      if (type !== 'text' && type !== 'badge' && type !== 'list') continue
+      if (typeof el.id === 'string' && el.id.trim().length > 0) {
+        slots.add(el.id)
+      }
+    }
+  }
+  return [...slots]
+}
+
+function sanitizeTemplateSkeleton(sceneJson: Record<string, unknown>): Record<string, unknown> {
+  const cloned = structuredClone(sceneJson)
+  const scenes = Array.isArray(cloned.scenes) ? cloned.scenes : []
+  for (const scene of scenes) {
+    if (!isPlainObject(scene)) continue
+    const background = isPlainObject(scene.background) ? scene.background : undefined
+    const colorToken =
+      typeof background?.colorToken === 'string' && isBrandColorToken(background.colorToken)
+        ? background.colorToken
+        : 'surface-dark'
+    scene.background = { type: 'color', colorToken }
+    if (Array.isArray(scene.elements)) {
+      scene.elements = scene.elements.filter((el) => !(isPlainObject(el) && el.type === 'image'))
+    }
+  }
+  return cloned
 }
 
 function applyDraftChanges(post: Publication, request: HttpContext['request']): string | null {
@@ -274,6 +318,14 @@ export default class SocialStudioController {
         }
       }
 
+      const validatedPostScene = validation.value as unknown as Record<string, unknown>
+      const slots = deriveTemplateSlots(validatedPostScene)
+      const templateLayout = sanitizeTemplateSkeleton(validatedPostScene)
+      const templateValidation = validateSceneJson(templateLayout)
+      if (!templateValidation.ok) {
+        return { kind: 'error' as const, message: templateValidation.error }
+      }
+
       let template: SocialTemplate
       try {
         template = await SocialTemplate.create(
@@ -282,10 +334,10 @@ export default class SocialStudioController {
             name: payload.name,
             description: payload.description ?? '',
             tags: [],
-            slots: [],
-            mediaType: validation.value.mediaType,
-            aspectRatio: validation.value.aspectRatio,
-            layoutJson: validation.value as unknown as Record<string, unknown>,
+            slots,
+            mediaType: templateValidation.value.mediaType,
+            aspectRatio: templateValidation.value.aspectRatio,
+            layoutJson: templateValidation.value as unknown as Record<string, unknown>,
             createdBy: 'human',
             status: payload.status ?? TEMPLATE_STATUS.ACTIVE,
             parentTemplateId: null,
@@ -302,7 +354,7 @@ export default class SocialStudioController {
       post.useTransaction(trx)
       post.templateId = template.id
       if (payload.sceneJson) {
-        post.sceneJson = validation.value as unknown as Record<string, unknown>
+        post.sceneJson = validatedPostScene
       }
       await post.save()
 
