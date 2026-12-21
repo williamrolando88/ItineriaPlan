@@ -8,7 +8,7 @@ import type { ReadableStream as WebReadableStream } from 'node:stream/web'
 import { fileURLToPath } from 'node:url'
 import { bundle } from '@remotion/bundler'
 import { renderMedia, renderStill, selectComposition } from '@remotion/renderer'
-import { validateSceneJson } from '@itineriaplan/social-templates'
+import { validateSceneJson } from '@itineriaplan/social-templates/validator'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PORT = Number(process.env.PORT ?? 4000)
