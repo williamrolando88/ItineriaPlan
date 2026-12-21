@@ -45,3 +45,21 @@ export function formatPgVector(values: number[]): string {
   }
   return `[${values.join(',')}]`
 }
+
+export const TEMPLATE_CREATORS = ['human', 'agent'] as const
+export type TemplateCreator = (typeof TEMPLATE_CREATORS)[number]
+
+export const TEMPLATE_STATUS = {
+  DRAFT: 'draft',
+  ACTIVE: 'active',
+  ARCHIVED: 'archived',
+} as const
+
+export const TEMPLATE_STATUSES = [
+  TEMPLATE_STATUS.DRAFT,
+  TEMPLATE_STATUS.ACTIVE,
+  TEMPLATE_STATUS.ARCHIVED,
+] as const
+export type TemplateStatus = (typeof TEMPLATE_STATUSES)[number]
+
+export const TEMPLATE_SLUG_REGEX = /^[a-z0-9][a-z0-9-]{1,99}$/

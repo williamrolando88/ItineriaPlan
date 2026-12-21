@@ -203,5 +203,37 @@ export const es = {
     actionsTitle: 'Acciones y Entrega (Business Suite)',
     saveDraft: 'Guardar borrador',
     renderAndApprove: 'Renderizar y Aprobar',
+    templateTitle: 'Plantilla',
+    templateCustomBadge: 'Diseño personalizado',
+    templateCustomHint:
+      'Esta publicación usa un layout propio sin vincular a una plantilla del catálogo.',
+    templateUseCount: (count: number) => (count === 1 ? '1 uso' : `${count} usos`),
+    templateCreators: {
+      human: 'Humana',
+      agent: 'Agente',
+    } as Record<string, string>,
+    templateStatuses: {
+      draft: 'Borrador',
+      active: 'Activa',
+      archived: 'Archivada',
+    } as Record<string, string>,
+    templateActivate: 'Activar plantilla',
+    templateArchive: 'Archivar plantilla',
+    templatePromoteOpen: 'Guardar como plantilla',
+    templatePromoteTitle: 'Guardar como plantilla',
+    templatePromoteDescription:
+      'Crea una plantilla reutilizable en el catálogo a partir de esta publicación y vincúlala automáticamente.',
+    templateNameLabel: 'Nombre',
+    templateNamePlaceholder: 'Ej. Post editorial 4:5',
+    templateSlugLabel: 'Slug',
+    templateSlugPlaceholder: 'ej. post-editorial-4x5',
+    templateSlugHint: 'Solo minúsculas, números y guiones (2–100 caracteres).',
+    templateDescriptionLabel: 'Descripción (opcional)',
+    templateDescriptionPlaceholder: 'Cuándo usar esta plantilla y qué tipo de contenido destaca.',
+    templateInitialStatusLabel: 'Estado inicial',
+    templatePromoteSubmit: 'Crear plantilla',
+    templatePromoteSubmitting: 'Guardando…',
+    templateUnsavedIncludedHint:
+      'Se incluirán los cambios actuales del editor al crear la plantilla.',
   },
 } as const

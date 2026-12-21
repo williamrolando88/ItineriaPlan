@@ -10,4 +10,5 @@ export const controllers = {
   SocialMedia: () => import('#controllers/social_media_controller'),
   SocialPosts: () => import('#controllers/social_posts_controller'),
   SocialStudio: () => import('#controllers/social_studio_controller'),
+  SocialTemplates: () => import('#controllers/social_templates_controller'),
 }

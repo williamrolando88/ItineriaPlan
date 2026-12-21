@@ -10,6 +10,7 @@ import MediaCatalog from '#models/media_catalog'
 import Publication from '#models/publication'
 import SocialTemplate from '#models/social_template'
 import { mergeContentIntoLayout, type ContentMergeInput } from '#services/scene_merger'
+import { incrementUsageCounters } from '#services/social_usage'
 import { resolveSceneMediaUrls, validateSceneJson } from '@itineriaplan/social-templates/validator'
 import { buildRenderedUrl, renderPublicationAsset } from '#services/renderer_client'
 import {
@@ -105,7 +106,7 @@ export default class SocialPostsController {
       }
       sceneJson = validation.value as unknown as Record<string, unknown>
     } else {
-      sceneJson = mergeContentIntoLayout(
+      const merged = mergeContentIntoLayout(
         template?.layoutJson ?? { scenes: [] },
         payload.content as ContentMergeInput | undefined,
         mediaAssetMap,
@@ -114,7 +115,12 @@ export default class SocialPostsController {
           mediaType,
           aspectRatio,
         }
-      ) as unknown as Record<string, unknown>
+      )
+      const validation = validateSceneJson(merged)
+      if (!validation.ok) {
+        return response.unprocessableEntity({ error: validation.error })
+      }
+      sceneJson = validation.value as unknown as Record<string, unknown>
     }
 
     const scheduledFor = payload.scheduledFor ? DateTime.fromISO(payload.scheduledFor) : null
@@ -225,15 +231,8 @@ export default class SocialPostsController {
       })
       await post.save()
 
-      if (firstPublish && post.mediaIds.length > 0 && publishedAt) {
-        await trx
-          .from('media_catalog')
-          .whereIn('id', post.mediaIds)
-          .update({
-            last_used_at: publishedAt.toSQL(),
-            use_count: trx.raw('use_count + 1'),
-            updated_at: DateTime.utc().toSQL(),
-          })
+      if (firstPublish) {
+        await incrementUsageCounters(trx, post, publishedAt)
       }
 
       return { kind: 'ok' as const, post }

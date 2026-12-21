@@ -74,6 +74,18 @@ const routes = {
     tokens: [[0,"social"]],
     types: placeholder as Registry['social.index']['types'],
   },
+  'social.syncImmich': {
+    methods: ["POST"],
+    pattern: '/social/sync-immich',
+    tokens: [[0,"social"],[0,"sync-immich"]],
+    types: placeholder as Registry['social.syncImmich']['types'],
+  },
+  'social.templates.updateStatus': {
+    methods: ["POST"],
+    pattern: '/social/templates/:id/status',
+    tokens: [[0,"social"],[0,"templates"],[1,"id"],[0,"status"]],
+    types: placeholder as Registry['social.templates.updateStatus']['types'],
+  },
   'social.show': {
     methods: ["GET","HEAD"],
     pattern: '/social/:id',
@@ -97,6 +109,12 @@ const routes = {
     pattern: '/social/:id/mark-published',
     tokens: [[0,"social"],[1,"id"],[0,"mark-published"]],
     types: placeholder as Registry['social.markPublished']['types'],
+  },
+  'social.promoteTemplate': {
+    methods: ["POST"],
+    pattern: '/social/:id/promote-template',
+    tokens: [[0,"social"],[1,"id"],[0,"promote-template"]],
+    types: placeholder as Registry['social.promoteTemplate']['types'],
   },
   'extension.ping': {
     methods: ["GET","HEAD"],
@@ -122,6 +140,12 @@ const routes = {
     tokens: [[0,"api"],[0,"social"],[0,"media"],[0,"search"]],
     types: placeholder as Registry['social.media.search']['types'],
   },
+  'social.media.syncDiff': {
+    methods: ["POST"],
+    pattern: '/api/social/media/sync-diff',
+    tokens: [[0,"api"],[0,"social"],[0,"media"],[0,"sync-diff"]],
+    types: placeholder as Registry['social.media.syncDiff']['types'],
+  },
   'social.posts.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/social/posts',
@@ -145,6 +169,30 @@ const routes = {
     pattern: '/api/social/posts/:id/render',
     tokens: [[0,"api"],[0,"social"],[0,"posts"],[1,"id"],[0,"render"]],
     types: placeholder as Registry['social.posts.render']['types'],
+  },
+  'social.templates.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/social/templates',
+    tokens: [[0,"api"],[0,"social"],[0,"templates"]],
+    types: placeholder as Registry['social.templates.index']['types'],
+  },
+  'social.templates.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/social/templates/:slug',
+    tokens: [[0,"api"],[0,"social"],[0,"templates"],[1,"slug"]],
+    types: placeholder as Registry['social.templates.show']['types'],
+  },
+  'social.templates.store': {
+    methods: ["POST"],
+    pattern: '/api/social/templates',
+    tokens: [[0,"api"],[0,"social"],[0,"templates"]],
+    types: placeholder as Registry['social.templates.store']['types'],
+  },
+  'social.templates.apiUpdateStatus': {
+    methods: ["PATCH"],
+    pattern: '/api/social/templates/:id/status',
+    tokens: [[0,"api"],[0,"social"],[0,"templates"],[1,"id"],[0,"status"]],
+    types: placeholder as Registry['social.templates.apiUpdateStatus']['types'],
   },
   'internal.immich.proxy': {
     methods: ["GET","HEAD"],

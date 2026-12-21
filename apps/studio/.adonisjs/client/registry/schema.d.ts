@@ -151,6 +151,32 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['index']>>>
     }
   }
+  'social.syncImmich': {
+    methods: ["POST"]
+    pattern: '/social/sync-immich'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['syncImmich']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['syncImmich']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['syncImmich']>>>
+    }
+  }
+  'social.templates.updateStatus': {
+    methods: ["POST"]
+    pattern: '/social/templates/:id/status'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['updateTemplateStatus']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['updateTemplateStatus']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['updateTemplateStatus']>>>
+    }
+  }
   'social.show': {
     methods: ["GET","HEAD"]
     pattern: '/social/:id'
@@ -201,6 +227,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['markPublished']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['markPublished']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['markPublished']>>>
+    }
+  }
+  'social.promoteTemplate': {
+    methods: ["POST"]
+    pattern: '/social/:id/promote-template'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/social').promoteTemplateValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/social').promoteTemplateValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['promoteTemplate']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['promoteTemplate']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_studio_controller').default['promoteTemplate']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'extension.ping': {
@@ -255,6 +294,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['search']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'social.media.syncDiff': {
+    methods: ["POST"]
+    pattern: '/api/social/media/sync-diff'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/social').syncDiffMediaValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/social').syncDiffMediaValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['syncDiff']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['syncDiff']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_media_controller').default['syncDiff']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'social.posts.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/social/posts'
@@ -305,6 +357,58 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['render']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['render']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_posts_controller').default['render']>>>
+    }
+  }
+  'social.templates.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/social/templates'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_templates_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_templates_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_templates_controller').default['index']>>>
+    }
+  }
+  'social.templates.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/social/templates/:slug'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { slug: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_templates_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_templates_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_templates_controller').default['show']>>>
+    }
+  }
+  'social.templates.store': {
+    methods: ["POST"]
+    pattern: '/api/social/templates'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/social').createTemplateValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/social').createTemplateValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_templates_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_templates_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_templates_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'social.templates.apiUpdateStatus': {
+    methods: ["PATCH"]
+    pattern: '/api/social/templates/:id/status'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/social').updateTemplateStatusValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/social').updateTemplateStatusValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/social_templates_controller').default['updateStatus']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/social_templates_controller').default['updateStatus']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/social_templates_controller').default['updateStatus']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'internal.immich.proxy': {

@@ -268,4 +268,34 @@ test.group('mergeContentIntoLayout', () => {
 
     assert.equal(merged.schemaVersion, 1)
   })
+
+  test('upgrades a v2 color background to media when mediaId resolves to an Immich asset', ({
+    assert,
+  }) => {
+    const mediaId = '22222222-2222-4222-8222-222222222222'
+    const assetId = '33333333-3333-4333-8333-333333333333'
+    const merged = mergeContentIntoLayout(
+      layout(2),
+      { scenes: [{ mediaId }] },
+      new Map([[mediaId, assetId]]),
+      { templateSlug: 'fallback', mediaType: 'image', aspectRatio: '4:5' }
+    )
+
+    assert.equal(merged.scenes[0].background.type, 'media')
+    assert.equal(merged.scenes[0].background.imageUrl, `/api/internal/immich/${assetId}/original`)
+  })
+
+  test('upgrades a v2 color background to media when an allowed imageUrl patch is applied', ({
+    assert,
+  }) => {
+    const imageUrl = 'https://images.unsplash.com/photo-123'
+    const merged = mergeContentIntoLayout(layout(2), { scenes: [{ imageUrl }] }, new Map(), {
+      templateSlug: 'fallback',
+      mediaType: 'image',
+      aspectRatio: '4:5',
+    })
+
+    assert.equal(merged.scenes[0].background.type, 'media')
+    assert.equal(merged.scenes[0].background.imageUrl, imageUrl)
+  })
 })
