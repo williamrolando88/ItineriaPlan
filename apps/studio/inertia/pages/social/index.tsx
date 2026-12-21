@@ -33,6 +33,26 @@ export const PUBLICATION_STATUS_LIST: readonly PublicationStatusKey[] = [
   PUBLICATION_STATUS.PUBLISHED,
 ]
 
+export type TemplateCreator = 'human' | 'agent'
+export type TemplateStatusKey = 'draft' | 'active' | 'archived'
+
+export type StudioTemplateSummary = {
+  id: string
+  slug: string
+  name: string
+  description: string
+  tags: string[]
+  slots: string[]
+  mediaType: 'image' | 'video'
+  aspectRatio: string
+  createdBy: TemplateCreator
+  parentTemplateId: string | null
+  status: TemplateStatusKey
+  useCount: number
+  lastUsedAt: string | null
+  createdAt: string | null
+}
+
 export type StudioSocialPost = {
   id: string
   mediaIds: string[]
@@ -47,6 +67,7 @@ export type StudioSocialPost = {
   externalPostId: string | null
   publishedAt: string | null
   createdAt: string | null
+  template?: StudioTemplateSummary | null
 }
 
 function formatShortDate(iso: string | null): string {

@@ -4,12 +4,14 @@ import { Link } from '@adonisjs/inertia/react'
 import { Player, type PlayerRef } from '@remotion/player'
 import { toast } from 'sonner'
 import {
+  Archive,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
   CheckCircle2,
   Copy,
   Download,
+  LayoutTemplate,
   Save,
   Sparkles,
 } from 'lucide-react'
@@ -25,12 +27,30 @@ import AppLayout from '~/layouts/app'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/components/ui/dialog'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { Select } from '~/components/ui/select'
 import { getCopy } from '~/i18n'
 import type { InertiaProps } from '~/types'
 import { PUBLICATION_STATUS, type StudioSocialPost } from './index'
+
+function slugifyTemplateName(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 100)
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(value * 10) / 10))
@@ -71,7 +91,8 @@ function getSceneStartFrame(sceneJson: SceneJson, sceneIdx: number): number {
 }
 
 export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPost }>) {
-  const t = getCopy().social
+  const copy = getCopy()
+  const t = copy.social
   const [sceneJson, setSceneJson] = useState<SceneJson>(() => normalizeSceneJson(post))
   const [caption, setCaption] = useState(post.caption)
   const [platform, setPlatform] = useState<'ig' | 'fb'>(post.platform)
@@ -87,11 +108,18 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
     return getListText(editable)
   })
   const [busy, setBusy] = useState(false)
+  const [promoteOpen, setPromoteOpen] = useState(false)
+  const [templateName, setTemplateName] = useState('')
+  const [templateSlug, setTemplateSlug] = useState('')
+  const [slugTouched, setSlugTouched] = useState(false)
+  const [templateDescription, setTemplateDescription] = useState('')
+  const [templateInitialStatus, setTemplateInitialStatus] = useState<'active' | 'draft'>('active')
 
   const playerRef = useRef<PlayerRef | null>(null)
 
   const { width, height } = getCanvasDimensions(sceneJson.aspectRatio)
   const durationInFrames = getTotalDurationInFrames(sceneJson)
+  const linkedTemplate = post.template ?? null
   const activeScene = sceneJson.scenes[activeSceneIdx]
   const editableElements = activeScene?.elements.filter((e) => e.type !== 'gradient') ?? []
   const selectedElement = editableElements.find((e) => e.id === selectedElementId) ?? null
@@ -222,6 +250,50 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
     } catch {
       toast.error(t.captionCopyError)
     }
+  }
+
+  function updateTemplateStatus(templateId: string, status: 'active' | 'archived') {
+    setBusy(true)
+    router.post(
+      `/social/templates/${templateId}/status`,
+      { status },
+      { preserveScroll: true, onFinish: () => setBusy(false) }
+    )
+  }
+
+  function openPromoteDialog() {
+    setTemplateName('')
+    setTemplateSlug('')
+    setSlugTouched(false)
+    setTemplateDescription('')
+    setTemplateInitialStatus('active')
+    setPromoteOpen(true)
+  }
+
+  function submitPromoteTemplate(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const flushed = flushListText(sceneJson)
+    setSceneJson(flushed)
+    setBusy(true)
+    router.post(
+      `/social/${post.id}/promote-template`,
+      {
+        name: templateName.trim(),
+        slug: templateSlug.trim(),
+        description: templateDescription.trim(),
+        status: templateInitialStatus,
+        sceneJson: JSON.parse(JSON.stringify(flushed)),
+      },
+      {
+        preserveScroll: true,
+        onSuccess: (page) => {
+          if (!page.flash?.error) {
+            setPromoteOpen(false)
+          }
+        },
+        onFinish: () => setBusy(false),
+      }
+    )
   }
 
   return (
@@ -504,8 +576,170 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
               ) : null}
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <LayoutTemplate className="size-4" aria-hidden="true" />
+                {t.templateTitle}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {linkedTemplate ? (
+                <>
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-foreground">{linkedTemplate.name}</p>
+                    <p className="font-mono text-xs text-muted-foreground">{linkedTemplate.slug}</p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="default">
+                      {t.templateCreators[linkedTemplate.createdBy] ?? linkedTemplate.createdBy}
+                    </Badge>
+                    <Badge variant={linkedTemplate.status === 'active' ? 'brand' : 'default'}>
+                      {t.templateStatuses[linkedTemplate.status] ?? linkedTemplate.status}
+                    </Badge>
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {t.templateUseCount(linkedTemplate.useCount)}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {linkedTemplate.status !== 'active' ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => updateTemplateStatus(linkedTemplate.id, 'active')}
+                      >
+                        <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                        {t.templateActivate}
+                      </Button>
+                    ) : null}
+                    {linkedTemplate.status !== 'archived' ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => updateTemplateStatus(linkedTemplate.id, 'archived')}
+                      >
+                        <Archive className="size-3.5" aria-hidden="true" />
+                        {t.templateArchive}
+                      </Button>
+                    ) : null}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-1.5">
+                    <Badge variant="default">{t.templateCustomBadge}</Badge>
+                    <p className="text-sm text-muted-foreground">{t.templateCustomHint}</p>
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={openPromoteDialog}
+                  >
+                    {t.templatePromoteOpen}
+                  </Button>
+                </>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
+
+      <Dialog open={promoteOpen} onOpenChange={(nextOpen) => !busy && setPromoteOpen(nextOpen)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t.templatePromoteTitle}</DialogTitle>
+            <DialogDescription>{t.templatePromoteDescription}</DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={submitPromoteTemplate} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="promote-template-name">{t.templateNameLabel}</Label>
+              <Input
+                id="promote-template-name"
+                required
+                maxLength={200}
+                value={templateName}
+                placeholder={t.templateNamePlaceholder}
+                onChange={(e) => {
+                  const nextName = e.target.value
+                  setTemplateName(nextName)
+                  if (!slugTouched) {
+                    setTemplateSlug(slugifyTemplateName(nextName))
+                  }
+                }}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="promote-template-slug">{t.templateSlugLabel}</Label>
+              <Input
+                id="promote-template-slug"
+                className="font-mono"
+                required
+                pattern="^[a-z0-9][a-z0-9-]{1,99}$"
+                maxLength={100}
+                value={templateSlug}
+                placeholder={t.templateSlugPlaceholder}
+                onChange={(e) => {
+                  setSlugTouched(true)
+                  setTemplateSlug(e.target.value)
+                }}
+              />
+              <p className="text-xs text-muted-foreground">{t.templateSlugHint}</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="promote-template-description">{t.templateDescriptionLabel}</Label>
+              <textarea
+                id="promote-template-description"
+                rows={3}
+                maxLength={2000}
+                value={templateDescription}
+                placeholder={t.templateDescriptionPlaceholder}
+                onChange={(e) => setTemplateDescription(e.target.value)}
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="promote-template-status">{t.templateInitialStatusLabel}</Label>
+              <Select
+                id="promote-template-status"
+                value={templateInitialStatus}
+                onChange={(e) => setTemplateInitialStatus(e.target.value as 'active' | 'draft')}
+              >
+                <option value="active">{t.templateStatuses.active}</option>
+                <option value="draft">{t.templateStatuses.draft}</option>
+              </Select>
+            </div>
+
+            <p className="text-xs text-muted-foreground">{t.templateUnsavedIncludedHint}</p>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setPromoteOpen(false)}
+              >
+                {copy.common.cancel}
+              </Button>
+              <Button type="submit" disabled={busy}>
+                {busy ? t.templatePromoteSubmitting : t.templatePromoteSubmit}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </Page>
   )
 }
