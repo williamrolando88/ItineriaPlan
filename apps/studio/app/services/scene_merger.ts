@@ -1,7 +1,9 @@
-import type { MediaType, SceneJson, SocialScene } from '#types/social'
-import { hasOnlyAllowedImageUrls, isAllowedImageUrl } from '#services/scene_validator'
-
-export { hasOnlyAllowedImageUrls, isAllowedImageUrl }
+import {
+  isAllowedSocialImageUrl,
+  type MediaType,
+  type SceneJson,
+  type SocialScene,
+} from '@itineriaplan/social-templates/validator'
 
 interface SceneContentInput {
   mediaId?: string
@@ -45,7 +47,7 @@ export function mergeContentIntoLayout(
         nextBackground.imageUrl = `/api/internal/immich/${immichAssetId}/original`
       }
     }
-    if (typeof patch.imageUrl === 'string' && isAllowedImageUrl(patch.imageUrl)) {
+    if (typeof patch.imageUrl === 'string' && isAllowedSocialImageUrl(patch.imageUrl)) {
       nextBackground.imageUrl = patch.imageUrl
     }
     if (typeof patch.objectPosition === 'string') {
@@ -56,6 +58,9 @@ export function mergeContentIntoLayout(
       const value = patch[el.id]
       if (typeof value === 'string') {
         return { ...el, props: { ...el.props, text: value } }
+      }
+      if (el.type === 'list' && Array.isArray(value)) {
+        return { ...el, props: { ...el.props, items: value } }
       }
       if (value && typeof value === 'object' && !Array.isArray(value)) {
         return { ...el, props: { ...el.props, ...(value as Record<string, unknown>) } }
@@ -71,7 +76,7 @@ export function mergeContentIntoLayout(
   })
 
   return {
-    schemaVersion: 1,
+    schemaVersion: base.schemaVersion === 2 ? 2 : 1,
     templateSlug: base.templateSlug ?? fallback.templateSlug,
     mediaType: base.mediaType ?? fallback.mediaType,
     aspectRatio: base.aspectRatio ?? fallback.aspectRatio,

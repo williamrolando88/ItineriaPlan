@@ -26,7 +26,7 @@ export {
   type SocialScene,
 } from './validator.mjs'
 
-import type { SceneJson } from './validator.mjs'
+import { INTERNAL_IMMICH_RE, type SceneJson } from './validator.mjs'
 
 export interface CanvasDimensions {
   width: number
@@ -56,9 +56,6 @@ export function getTotalDurationInFrames(sceneJson: SceneJson): number {
   }, 0)
   return Math.max(1, total)
 }
-
-const INTERNAL_IMMICH_RE =
-  /^\/api\/internal\/immich\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/(original|thumbnail)$/i
 
 /**
  * Rewrites internal Immich proxy paths to the browser-authenticated preview route.

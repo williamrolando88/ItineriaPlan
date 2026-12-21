@@ -568,7 +568,11 @@ test.group('Social pipeline API (pgvector RAG, posts, and media serving)', (grou
         scenes: [{ id: 's1', background: { type: 'media', imageUrl: 'file:///etc/passwd' } }],
       },
     })
-    assert.equal(badPatch.status, 422)
+    assert.equal(badPatch.status, 302)
+    await post.refresh()
+    assert.equal(post.caption, 'Inicial')
+    assert.equal(post.platform, 'ig')
+    assert.deepEqual(post.sceneJson.scenes, [])
 
     // Valid PATCH updates caption & platform
     const okPatch = await request('PATCH', `/social/${post.id}`, {
@@ -676,6 +680,30 @@ test.group('Social pipeline API (pgvector RAG, posts, and media serving)', (grou
     assert.equal(created.sceneJson.schemaVersion, 2)
     assert.equal(
       created.sceneJson.scenes[0].background.imageUrl,
+      `/api/internal/immich/${immichAssetId}/original`
+    )
+
+    // PATCH resolves background.mediaId from post.mediaIds before validation and persists imageUrl
+    const patchRes = await fetch(`${baseUrl}/api/social/posts/${created.id}`, {
+      method: 'PATCH',
+      headers: {
+        'content-type': 'application/json',
+        'authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({ sceneJson: v2Spec }),
+    })
+    assert.equal(patchRes.status, 200)
+    const patched = (await patchRes.json()) as {
+      sceneJson: { scenes: Array<{ background: { imageUrl?: string } }> }
+    }
+    assert.equal(
+      patched.sceneJson.scenes[0].background.imageUrl,
+      `/api/internal/immich/${immichAssetId}/original`
+    )
+    const persisted = await Publication.findOrFail(created.id)
+    assert.equal(
+      (persisted.sceneJson as { scenes: Array<{ background: { imageUrl?: string } }> }).scenes[0]
+        .background.imageUrl,
       `/api/internal/immich/${immichAssetId}/original`
     )
 

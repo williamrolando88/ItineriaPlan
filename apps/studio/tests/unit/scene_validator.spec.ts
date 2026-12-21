@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
-import { validateSceneJson } from '#services/scene_validator'
+import { validateSceneJson } from '@itineriaplan/social-templates/validator'
+import { mergeContentIntoLayout } from '#services/scene_merger'
 
 const VALID_IMMICH_URL = '/api/internal/immich/11111111-1111-4111-8111-111111111111/original'
 
@@ -122,6 +123,47 @@ test.group('SceneJson v1/v2 validator', () => {
     assert.isTrue(validateSceneJson(makeValidV2Spec()).ok)
   })
 
+  test('requires valid imageUrl for v2 media backgrounds but allows color backgrounds without imageUrl', ({
+    assert,
+  }) => {
+    const missingImageUrl = makeValidV2Spec()
+    missingImageUrl.scenes[0].background = {
+      type: 'media',
+      mediaId: '11111111-1111-4111-8111-111111111111',
+      colorToken: 'surface-dark',
+    }
+    assert.isFalse(validateSceneJson(missingImageUrl).ok)
+
+    const emptyImageUrl = makeValidV2Spec()
+    emptyImageUrl.scenes[0].background = {
+      type: 'media',
+      mediaId: '11111111-1111-4111-8111-111111111111',
+      colorToken: 'surface-dark',
+      imageUrl: '',
+    }
+    assert.isFalse(validateSceneJson(emptyImageUrl).ok)
+
+    const colorBackground = makeValidV2Spec()
+    colorBackground.scenes[0].background = { type: 'color', colorToken: 'surface-dark' }
+    assert.isTrue(validateSceneJson(colorBackground).ok)
+  })
+
+  test('validates markerColorToken and rejects raw markerColor in v2 list elements', ({
+    assert,
+  }) => {
+    const invalidMarkerToken = makeValidV2Spec()
+    invalidMarkerToken.scenes[0].elements[3].props.markerColorToken = '#ff0000'
+    assert.isFalse(validateSceneJson(invalidMarkerToken).ok)
+
+    const rawMarkerColor = makeValidV2Spec()
+    rawMarkerColor.scenes[0].elements[3].props.markerColor = '#ff0000'
+    assert.isFalse(validateSceneJson(rawMarkerColor).ok)
+
+    const validMarkerToken = makeValidV2Spec()
+    validMarkerToken.scenes[0].elements[3].props.markerColorToken = 'brand-accent'
+    assert.isTrue(validateSceneJson(validMarkerToken).ok)
+  })
+
   test('rejects SSRF URLs, out-of-palette tokens, raw hex, excessive duration/elements, and bad boxes', ({
     assert,
   }) => {
@@ -176,5 +218,54 @@ test.group('SceneJson v1/v2 validator', () => {
     for (const [label, spec] of cases) {
       assert.isFalse(validateSceneJson(spec).ok, `should reject ${label}`)
     }
+  })
+})
+
+test.group('mergeContentIntoLayout', () => {
+  const layout = (schemaVersion: 1 | 2) => ({
+    schemaVersion,
+    templateSlug: 'tips-4x5',
+    mediaType: 'image',
+    aspectRatio: '4:5',
+    fps: 30,
+    scenes: [
+      {
+        id: 'scene-1',
+        durationSec: 1,
+        background: { type: 'color', colorToken: 'surface-dark' },
+        elements: [
+          {
+            id: 'tips',
+            type: 'list',
+            box: { x: 10, y: 20, w: 80, h: 40 },
+            props: { items: ['old'] },
+          },
+        ],
+      },
+    ],
+  })
+
+  test('preserves schemaVersion 2 and assigns list items when given an array value', ({
+    assert,
+  }) => {
+    const merged = mergeContentIntoLayout(
+      layout(2),
+      { scenes: [{ tips: ['Uno', 'Dos'] }] },
+      new Map(),
+      { templateSlug: 'fallback', mediaType: 'image', aspectRatio: '4:5' }
+    )
+
+    assert.equal(merged.schemaVersion, 2)
+    assert.deepEqual(merged.scenes[0].elements[0].props.items, ['Uno', 'Dos'])
+  })
+
+  test('keeps schemaVersion 1 for v1 layouts', ({ assert }) => {
+    const merged = mergeContentIntoLayout(layout(1), { scenes: [{ tips: ['Uno'] }] }, new Map(), {
+      templateSlug: 'fallback',
+      mediaType: 'image',
+      aspectRatio: '4:5',
+    })
+
+    assert.equal(merged.schemaVersion, 1)
   })
 })
