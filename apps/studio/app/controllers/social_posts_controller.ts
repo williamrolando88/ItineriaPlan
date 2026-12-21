@@ -106,7 +106,7 @@ export default class SocialPostsController {
       }
       sceneJson = validation.value as unknown as Record<string, unknown>
     } else {
-      sceneJson = mergeContentIntoLayout(
+      const merged = mergeContentIntoLayout(
         template?.layoutJson ?? { scenes: [] },
         payload.content as ContentMergeInput | undefined,
         mediaAssetMap,
@@ -115,7 +115,12 @@ export default class SocialPostsController {
           mediaType,
           aspectRatio,
         }
-      ) as unknown as Record<string, unknown>
+      )
+      const validation = validateSceneJson(merged)
+      if (!validation.ok) {
+        return response.unprocessableEntity({ error: validation.error })
+      }
+      sceneJson = validation.value as unknown as Record<string, unknown>
     }
 
     const scheduledFor = payload.scheduledFor ? DateTime.fromISO(payload.scheduledFor) : null

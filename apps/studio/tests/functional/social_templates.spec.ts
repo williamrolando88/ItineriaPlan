@@ -586,7 +586,7 @@ test.group('Studio template promotion and usage tracking', (group) => {
     assert.equal(template.status, 'active')
     assert.equal(template.description, 'Desde Studio')
     assert.deepEqual(template.tags, [])
-    assert.deepEqual(template.slots, [])
+    assert.deepEqual(template.slots, ['headline'])
     assert.deepEqual(template.layoutJson, post.sceneJson)
     await post.refresh()
     assert.equal(post.templateId, template.id)
@@ -649,6 +649,162 @@ test.group('Studio template promotion and usage tracking', (group) => {
     })
     assert.equal(mismatchRes.status, 302)
     assert.isNull(await SocialTemplate.findBy('slug', 'never-created'))
+  })
+
+  test('promotes a media post into a sanitized template skeleton with deduplicated slots', async ({
+    assert,
+  }) => {
+    const baseUrl = getBaseUrl()
+    const request = await createStudioSession(baseUrl)
+    const assetId = randomUUID()
+    const imageUrl = `/api/internal/immich/${assetId}/original`
+
+    const sourceScene = {
+      schemaVersion: 2,
+      mediaType: 'image',
+      aspectRatio: '4:5',
+      fps: 30,
+      scenes: [
+        {
+          id: 'scene-1',
+          durationSec: 1,
+          transition: 'cut',
+          background: { type: 'media', imageUrl, colorToken: 'brand-primary' },
+          elements: [
+            {
+              id: 'headline',
+              type: 'text',
+              box: { x: 8, y: 70, w: 84, h: 15 },
+              props: { text: 'Titular', colorToken: 'surface-light' },
+            },
+            {
+              id: 'cta',
+              type: 'badge',
+              box: { x: 8, y: 88, w: 40, h: 8 },
+              props: { text: 'Reserva', colorToken: 'brand-primary' },
+            },
+            {
+              id: 'divider',
+              type: 'divider',
+              box: { x: 8, y: 65, w: 84, h: 2 },
+              props: { colorToken: 'brand-border' },
+            },
+            {
+              id: 'photo',
+              type: 'image',
+              box: { x: 0, y: 0, w: 100, h: 100 },
+              props: { imageUrl },
+            },
+          ],
+        },
+        {
+          id: 'scene-2',
+          durationSec: 1,
+          transition: 'fade',
+          background: { type: 'media', imageUrl },
+          elements: [
+            {
+              id: 'headline',
+              type: 'text',
+              box: { x: 8, y: 70, w: 84, h: 15 },
+              props: { text: 'Segundo titular', colorToken: 'surface-light' },
+            },
+            {
+              id: 'tips',
+              type: 'list',
+              box: { x: 8, y: 20, w: 84, h: 40 },
+              props: { items: ['Uno', 'Dos'], colorToken: 'surface-light' },
+            },
+          ],
+        },
+      ],
+    }
+
+    const post = await Publication.create({
+      templateId: null,
+      mediaIds: [],
+      mediaType: 'image',
+      platform: 'ig',
+      caption: 'Con media',
+      sceneJson: sourceScene,
+      renderedMediaPath: null,
+      status: PUBLICATION_STATUS.DRAFT,
+    })
+
+    const promoteRes = await request('POST', `/social/${post.id}/promote-template`, {
+      slug: 'sanitized-media',
+      name: 'Sanitizada',
+      status: 'active',
+    })
+    assert.equal(promoteRes.status, 302)
+
+    const template = await SocialTemplate.findByOrFail('slug', 'sanitized-media')
+    assert.lengthOf(template.slots, 4)
+    assert.sameMembers(template.slots, ['mediaId', 'headline', 'cta', 'tips'])
+    assert.notInclude(template.slots, 'divider')
+    assert.notInclude(template.slots, 'photo')
+
+    const layout = template.layoutJson as {
+      scenes: Array<{
+        background: Record<string, unknown>
+        elements: Array<{ type: string }>
+      }>
+    }
+    assert.lengthOf(layout.scenes, 2)
+    assert.deepEqual(layout.scenes[0].background, {
+      type: 'color',
+      colorToken: 'brand-primary',
+    })
+    assert.deepEqual(layout.scenes[1].background, {
+      type: 'color',
+      colorToken: 'surface-dark',
+    })
+    for (const scene of layout.scenes) {
+      assert.notProperty(scene.background, 'imageUrl')
+      assert.notProperty(scene.background, 'mediaId')
+      assert.notInclude(
+        scene.elements.map((el) => el.type),
+        'image'
+      )
+    }
+
+    await post.refresh()
+    assert.equal(post.templateId, template.id)
+    assert.deepEqual(post.sceneJson, sourceScene)
+    const persisted = post.sceneJson as {
+      scenes: Array<{
+        background: { type: string; imageUrl?: string }
+        elements: Array<{ type: string }>
+      }>
+    }
+    assert.equal(persisted.scenes[0].background.type, 'media')
+    assert.equal(persisted.scenes[0].background.imageUrl, imageUrl)
+    assert.include(
+      persisted.scenes[0].elements.map((el) => el.type),
+      'image'
+    )
+  })
+
+  test('rejects merged post layouts that fail validation without creating a publication', async ({
+    assert,
+  }) => {
+    const baseUrl = getBaseUrl()
+    const headers = authHeaders()
+    const before = await db.from('publications').count('* as total')
+
+    const res = await fetch(`${baseUrl}/api/social/posts`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        platform: 'ig',
+        mediaType: 'image',
+        caption: 'Sin contenido ni plantilla',
+      }),
+    })
+    assert.equal(res.status, 422)
+
+    const after = await db.from('publications').count('* as total')
+    assert.equal(Number(after[0].total), Number(before[0].total))
   })
 
   test('increments template use_count and last_used_at exactly once on Studio publish', async ({
