@@ -6,6 +6,10 @@ import {
   PUBLICATION_STATUSES,
   RENDERED_FILENAME_REGEX,
   SOCIAL_PLATFORMS,
+  TEMPLATE_CREATORS,
+  TEMPLATE_SLUG_REGEX,
+  TEMPLATE_STATUS,
+  TEMPLATE_STATUSES,
 } from '#types/social'
 
 export const upsertMediaValidator = vine.create(
@@ -62,5 +66,36 @@ export const updatePostValidator = vine.create(
     externalPostId: vine.string().trim().maxLength(255).optional().nullable(),
     publishedAt: vine.string().optional().nullable(),
     scheduledFor: vine.string().optional().nullable(),
+  })
+)
+
+export const createTemplateValidator = vine.create(
+  vine.object({
+    slug: vine.string().trim().regex(TEMPLATE_SLUG_REGEX),
+    name: vine.string().trim().minLength(1).maxLength(200),
+    description: vine.string().maxLength(2000).optional(),
+    tags: vine.array(vine.string().trim().minLength(1).maxLength(50)).maxLength(20).optional(),
+    slots: vine.array(vine.string().trim().minLength(1).maxLength(64)).maxLength(30).optional(),
+    mediaType: vine.enum(MEDIA_TYPES),
+    aspectRatio: vine.string().trim().minLength(1).maxLength(16),
+    layoutJson: vine.record(vine.any()),
+    parentTemplateId: vine.string().uuid().optional().nullable(),
+    createdBy: vine.enum(TEMPLATE_CREATORS).optional(),
+  })
+)
+
+export const updateTemplateStatusValidator = vine.create(
+  vine.object({
+    status: vine.enum(TEMPLATE_STATUSES),
+  })
+)
+
+export const promoteTemplateValidator = vine.create(
+  vine.object({
+    slug: vine.string().trim().regex(TEMPLATE_SLUG_REGEX),
+    name: vine.string().trim().minLength(1).maxLength(200),
+    description: vine.string().maxLength(2000).optional(),
+    status: vine.enum([TEMPLATE_STATUS.DRAFT, TEMPLATE_STATUS.ACTIVE] as const).optional(),
+    sceneJson: vine.record(vine.any()).optional(),
   })
 )

@@ -47,6 +47,9 @@ router
     router
       .post('/social/sync-immich', [controllers.SocialStudio, 'syncImmich'])
       .as('social.syncImmich')
+    router
+      .post('/social/templates/:id/status', [controllers.SocialStudio, 'updateTemplateStatus'])
+      .as('social.templates.updateStatus')
     router.get('/social/:id', [controllers.SocialStudio, 'show']).as('social.show')
     router.patch('/social/:id', [controllers.SocialStudio, 'update']).as('social.update')
     router
@@ -55,6 +58,9 @@ router
     router
       .post('/social/:id/mark-published', [controllers.SocialStudio, 'markPublished'])
       .as('social.markPublished')
+    router
+      .post('/social/:id/promote-template', [controllers.SocialStudio, 'promoteTemplate'])
+      .as('social.promoteTemplate')
   })
   .where('id', uuid)
   .use(middleware.auth())
@@ -86,6 +92,15 @@ router
       .post('/posts/:id/render', [controllers.SocialPosts, 'render'])
       .where('id', uuid)
       .as('social.posts.render')
+    router.get('/templates', [controllers.SocialTemplates, 'index']).as('social.templates.index')
+    router
+      .get('/templates/:slug', [controllers.SocialTemplates, 'show'])
+      .as('social.templates.show')
+    router.post('/templates', [controllers.SocialTemplates, 'store']).as('social.templates.store')
+    router
+      .patch('/templates/:id/status', [controllers.SocialTemplates, 'updateStatus'])
+      .where('id', uuid)
+      .as('social.templates.apiUpdateStatus')
   })
   .prefix('/api/social')
   .use(middleware.socialAuth())

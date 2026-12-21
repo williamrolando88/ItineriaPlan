@@ -18,13 +18,23 @@ export interface ApiDefinition {
   }
   social: {
     index: typeof routes['social.index']
+    syncImmich: typeof routes['social.syncImmich']
+    templates: {
+      updateStatus: typeof routes['social.templates.updateStatus']
+      index: typeof routes['social.templates.index']
+      show: typeof routes['social.templates.show']
+      store: typeof routes['social.templates.store']
+      apiUpdateStatus: typeof routes['social.templates.apiUpdateStatus']
+    }
     show: typeof routes['social.show']
     update: typeof routes['social.update']
     renderApprove: typeof routes['social.renderApprove']
     markPublished: typeof routes['social.markPublished']
+    promoteTemplate: typeof routes['social.promoteTemplate']
     media: {
       upsert: typeof routes['social.media.upsert']
       search: typeof routes['social.media.search']
+      syncDiff: typeof routes['social.media.syncDiff']
       serve: typeof routes['social.media.serve']
     }
     posts: {
