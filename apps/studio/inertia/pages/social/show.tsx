@@ -48,6 +48,19 @@ function normalizeSceneJson(post: StudioSocialPost): SceneJson {
   }
 }
 
+function getListText(element: SocialElement | null | undefined): string {
+  return element?.type === 'list' && Array.isArray(element.props.items)
+    ? element.props.items.join('\n')
+    : ''
+}
+
+function parseListItems(raw: string): string[] {
+  return raw
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
 function getSceneStartFrame(sceneJson: SceneJson, sceneIdx: number): number {
   const fps = Math.max(1, sceneJson.fps || 30)
   let frame = 0
@@ -68,6 +81,11 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
     const editable = firstScene?.elements.find((e) => e.type !== 'gradient')
     return editable?.id ?? null
   })
+  const [listText, setListText] = useState<string>(() => {
+    const firstScene = sceneJson.scenes[0]
+    const editable = firstScene?.elements.find((e) => e.type !== 'gradient')
+    return getListText(editable)
+  })
   const [busy, setBusy] = useState(false)
 
   const playerRef = useRef<PlayerRef | null>(null)
@@ -83,6 +101,7 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
     const scene = sceneJson.scenes[idx]
     const first = scene?.elements.find((e) => e.type !== 'gradient')
     setSelectedElementId(first?.id ?? null)
+    setListText(getListText(first))
     if (sceneJson.mediaType === 'video') {
       playerRef.current?.seekTo(getSceneStartFrame(sceneJson, idx))
     }
@@ -102,18 +121,54 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
     }))
   }
 
+  function flushListText(base: SceneJson): SceneJson {
+    const target = base.scenes[activeSceneIdx]?.elements.find((el) => el.id === selectedElementId)
+    if (!target || target.type !== 'list') return base
+    return {
+      ...base,
+      scenes: base.scenes.map((scene, idx) =>
+        idx !== activeSceneIdx
+          ? scene
+          : {
+              ...scene,
+              elements: scene.elements.map((el) =>
+                el.id === target.id
+                  ? { ...el, props: { ...el.props, items: parseListItems(listText) } }
+                  : el
+              ),
+            }
+      ),
+    }
+  }
+
   function moveElementOrder(elementId: string, direction: -1 | 1) {
     setSceneJson((prev) => ({
       ...prev,
       scenes: prev.scenes.map((scene, idx) => {
         if (idx !== activeSceneIdx) return scene
-        const list = [...scene.elements]
+        const hasExplicitZIndex = scene.elements.some((el) => el.style?.zIndex !== undefined)
+        if (!hasExplicitZIndex) {
+          const list = [...scene.elements]
+          const currentIdx = list.findIndex((el) => el.id === elementId)
+          const targetIdx = currentIdx + direction
+          if (currentIdx < 0 || targetIdx < 0 || targetIdx >= list.length) return scene
+          const [moved] = list.splice(currentIdx, 1)
+          list.splice(targetIdx, 0, moved)
+          return { ...scene, elements: list }
+        }
+        const list = [...scene.elements].sort(
+          (a, b) => (a.style?.zIndex ?? 0) - (b.style?.zIndex ?? 0)
+        )
         const currentIdx = list.findIndex((el) => el.id === elementId)
         const targetIdx = currentIdx + direction
         if (currentIdx < 0 || targetIdx < 0 || targetIdx >= list.length) return scene
         const [moved] = list.splice(currentIdx, 1)
         list.splice(targetIdx, 0, moved)
-        return { ...scene, elements: list }
+        const reindexed = list.map((el, i) => ({
+          ...el,
+          style: { ...el.style, zIndex: i + 1 },
+        }))
+        return { ...scene, elements: reindexed }
       }),
     }))
   }
@@ -130,19 +185,23 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
   }
 
   function saveDraft() {
+    const flushed = flushListText(sceneJson)
+    setSceneJson(flushed)
     setBusy(true)
     router.patch(
       `/social/${post.id}`,
-      { caption, platform, sceneJson: JSON.parse(JSON.stringify(sceneJson)) },
+      { caption, platform, sceneJson: JSON.parse(JSON.stringify(flushed)) },
       { preserveScroll: true, onFinish: () => setBusy(false) }
     )
   }
 
   function renderAndApprove() {
+    const flushed = flushListText(sceneJson)
+    setSceneJson(flushed)
     setBusy(true)
     router.post(
       `/social/${post.id}/render-approve`,
-      { caption, platform, sceneJson: JSON.parse(JSON.stringify(sceneJson)) },
+      { caption, platform, sceneJson: JSON.parse(JSON.stringify(flushed)) },
       { preserveScroll: true, onFinish: () => setBusy(false) }
     )
   }
@@ -286,7 +345,10 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
                       type="button"
                       size="sm"
                       variant={el.id === selectedElementId ? 'default' : 'secondary'}
-                      onClick={() => setSelectedElementId(el.id)}
+                      onClick={() => {
+                        setSelectedElementId(el.id)
+                        setListText(getListText(el))
+                      }}
                     >
                       {el.id}
                     </Button>
@@ -347,21 +409,9 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
                         <textarea
                           id={`el-${selectedElement.id}-items`}
                           rows={4}
-                          value={
-                            Array.isArray(selectedElement.props.items)
-                              ? selectedElement.props.items.join('\n')
-                              : ''
-                          }
-                          onChange={(e) => {
-                            const items = e.target.value
-                              .split('\n')
-                              .map((line) => line.trim())
-                              .filter(Boolean)
-                            updateElement(selectedElement.id, (el) => ({
-                              ...el,
-                              props: { ...el.props, items },
-                            }))
-                          }}
+                          value={listText}
+                          onChange={(e) => setListText(e.target.value)}
+                          onBlur={() => setSceneJson((prev) => flushListText(prev))}
                           className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         />
                         <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -381,30 +431,35 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
                     ) : null}
 
                     <div className="grid grid-cols-4 gap-2">
-                      {(['x', 'y', 'w', 'h'] as const).map((axis) => (
-                        <div key={axis} className="space-y-1">
-                          <Label
-                            htmlFor={`box-${selectedElement.id}-${axis}`}
-                            className="uppercase"
-                          >
-                            {axis} (%)
-                          </Label>
-                          <Input
-                            id={`box-${selectedElement.id}-${axis}`}
-                            type="number"
-                            step="0.5"
-                            value={selectedElement.box[axis]}
-                            onChange={(e) => {
-                              const num = Number(e.target.value)
-                              if (!Number.isFinite(num)) return
-                              updateElement(selectedElement.id, (el) => ({
-                                ...el,
-                                box: { ...el.box, [axis]: clamp(num, 0, 100) },
-                              }))
-                            }}
-                          />
-                        </div>
-                      ))}
+                      {(['x', 'y', 'w', 'h'] as const).map((axis) => {
+                        const min = axis === 'w' || axis === 'h' ? 1 : 0
+                        return (
+                          <div key={axis} className="space-y-1">
+                            <Label
+                              htmlFor={`box-${selectedElement.id}-${axis}`}
+                              className="uppercase"
+                            >
+                              {axis} (%)
+                            </Label>
+                            <Input
+                              id={`box-${selectedElement.id}-${axis}`}
+                              type="number"
+                              step="0.5"
+                              min={min}
+                              max={100}
+                              value={selectedElement.box[axis]}
+                              onChange={(e) => {
+                                const num = Number(e.target.value)
+                                if (!Number.isFinite(num)) return
+                                updateElement(selectedElement.id, (el) => ({
+                                  ...el,
+                                  box: { ...el.box, [axis]: clamp(num, min, 100) },
+                                }))
+                              }}
+                            />
+                          </div>
+                        )
+                      })}
                     </div>
                   </div>
                 ) : null}
