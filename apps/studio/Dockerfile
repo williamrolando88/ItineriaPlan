@@ -32,6 +32,9 @@ COPY --from=builder /repo/apps/studio/build ./
 
 RUN npm install --omit=dev && npm cache clean --force
 
+COPY --from=builder /repo/packages/social-templates/package.json ./node_modules/@itineriaplan/social-templates/package.json
+COPY --from=builder /repo/packages/social-templates/src/validator.mjs ./node_modules/@itineriaplan/social-templates/src/validator.mjs
+
 EXPOSE 3333
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \

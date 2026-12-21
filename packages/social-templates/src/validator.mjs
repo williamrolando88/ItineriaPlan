@@ -1,13 +1,43 @@
-import {
-  ALLOWED_ASPECT_RATIOS,
-  ALLOWED_ELEMENT_TYPES,
-  ANIMATION_PRESETS,
-  SCENE_TRANSITIONS,
-  hasOnlyAllowedImageUrls,
-  isAllowedSocialImageUrl,
-  isBrandColorToken,
-  type SceneJson,
-} from './types'
+export const ALLOWED_ASPECT_RATIOS = ['4:5', '1:1', '9:16']
+
+/**
+ * Closed palette mapped from @itineriaplan/brand (packages/brand/tokens.css).
+ * SceneJson v2 specs may only reference these token keys (no arbitrary hex colors).
+ */
+export const BRAND_COLOR_TOKENS = {
+  'surface-light': '#f4f1de',
+  'surface-elevated': '#eae6cf',
+  'surface-muted': '#d7d4c3',
+  'surface-dark': '#121714',
+  'surface-dark-elevated': '#161d19',
+  'brand-card': '#fbf9ee',
+  'brand-card-dark': '#19201c',
+  'ink-dark': '#2c2f33',
+  'ink-secondary': '#43474c',
+  'ink-muted': '#656a70',
+  'brand-primary': '#306349',
+  'brand-primary-hover': '#3c7357',
+  'brand-accent': '#58816e',
+  'brand-star': '#d97706',
+  'brand-border': '#e5e1cc',
+  'brand-border-dark': '#242e28',
+  'transparent': 'transparent',
+}
+
+export const ALLOWED_ELEMENT_TYPES = [
+  'text',
+  'badge',
+  'image',
+  'logo',
+  'gradient',
+  'card',
+  'shape',
+  'divider',
+  'list',
+]
+
+export const ANIMATION_PRESETS = ['none', 'fade-in', 'slide-up', 'ken-burns', 'scale-in']
+export const SCENE_TRANSITIONS = ['cut', 'fade']
 
 export const SCENE_LIMITS = {
   MAX_SCENES: 10,
@@ -17,17 +47,19 @@ export const SCENE_LIMITS = {
   MAX_FPS: 60,
   MAX_LIST_ITEMS: 12,
   MAX_TEXT_LENGTH: 500,
-} as const
+}
 
-export type SceneValidationResult =
-  | { ok: true; value: SceneJson }
-  | { ok: false; error: string }
+const INTERNAL_IMMICH_RE =
+  /^\/api\/internal\/immich\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/(original|thumbnail)$/i
+
+const PRIVATE_HOST_RE =
+  /^(localhost|0\.|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?$)/i
 
 const VALID_ANCHORS = new Set(['top-left', 'center', 'bottom-left'])
-const VALID_ELEMENT_TYPES = new Set<string>(ALLOWED_ELEMENT_TYPES)
-const VALID_ANIMATIONS = new Set<string>(ANIMATION_PRESETS)
-const VALID_TRANSITIONS = new Set<string>(SCENE_TRANSITIONS)
-const VALID_ASPECT_RATIOS = new Set<string>(ALLOWED_ASPECT_RATIOS)
+const VALID_ELEMENT_TYPES = new Set(ALLOWED_ELEMENT_TYPES)
+const VALID_ANIMATIONS = new Set(ANIMATION_PRESETS)
+const VALID_TRANSITIONS = new Set(SCENE_TRANSITIONS)
+const VALID_ASPECT_RATIOS = new Set(ALLOWED_ASPECT_RATIOS)
 
 const TOKEN_PROP_KEYS = [
   'colorToken',
@@ -35,19 +67,108 @@ const TOKEN_PROP_KEYS = [
   'borderColorToken',
   'fromToken',
   'toToken',
-] as const
+]
 
-const DISALLOWED_RAW_COLOR_PROP_KEYS = ['color', 'backgroundColor', 'borderColor', 'from', 'to'] as const
+const DISALLOWED_RAW_COLOR_PROP_KEYS = ['color', 'backgroundColor', 'borderColor', 'from', 'to']
 
-function isFiniteNumber(v: unknown): v is number {
+function isFiniteNumber(v) {
   return typeof v === 'number' && Number.isFinite(v)
 }
 
-function isPlainObject(v: unknown): v is Record<string, unknown> {
+function isPlainObject(v) {
   return Boolean(v) && typeof v === 'object' && !Array.isArray(v)
 }
 
-function validateBox(box: unknown, path: string): string | null {
+export function isBrandColorToken(value) {
+  return (
+    typeof value === 'string' && Object.prototype.hasOwnProperty.call(BRAND_COLOR_TOKENS, value)
+  )
+}
+
+export function resolveBrandColor(value, fallback, allowLegacyRaw = false) {
+  if (isBrandColorToken(value)) {
+    return BRAND_COLOR_TOKENS[value]
+  }
+  if (allowLegacyRaw && typeof value === 'string' && value.trim().length > 0) {
+    return value
+  }
+  return BRAND_COLOR_TOKENS[fallback]
+}
+
+export function isAllowedSocialImageUrl(url) {
+  if (typeof url !== 'string') return false
+  if (INTERNAL_IMMICH_RE.test(url)) {
+    return true
+  }
+  try {
+    const parsed = new URL(url)
+    return (
+      parsed.protocol === 'https:' &&
+      parsed.hostname.includes('.') &&
+      !PRIVATE_HOST_RE.test(parsed.hostname)
+    )
+  } catch {
+    return false
+  }
+}
+
+export function hasOnlyAllowedImageUrls(sceneJson) {
+  if (!sceneJson || typeof sceneJson !== 'object' || !Array.isArray(sceneJson.scenes)) return true
+  for (const scene of sceneJson.scenes) {
+    if (!scene || typeof scene !== 'object') continue
+    const bg = scene.background
+    if (typeof bg?.imageUrl === 'string' && bg.imageUrl.length > 0) {
+      if (!isAllowedSocialImageUrl(bg.imageUrl)) return false
+    }
+    const elements = scene.elements
+    if (!Array.isArray(elements)) continue
+    for (const el of elements) {
+      if (!el || typeof el !== 'object') continue
+      const props = el.props
+      if (typeof props?.imageUrl === 'string' && props.imageUrl.length > 0) {
+        if (!isAllowedSocialImageUrl(props.imageUrl)) return false
+      }
+    }
+  }
+  return true
+}
+
+/**
+ * Resolves background.mediaId and image element props.mediaId into internal Immich proxy URLs
+ * when an explicit imageUrl was not supplied.
+ */
+export function resolveSceneMediaUrls(sceneJson, mediaAssetMap) {
+  if (!mediaAssetMap || mediaAssetMap.size === 0 || !Array.isArray(sceneJson?.scenes)) {
+    return sceneJson
+  }
+  const cloned = structuredClone(sceneJson)
+  for (const scene of cloned.scenes) {
+    if (!isPlainObject(scene)) continue
+    if (isPlainObject(scene.background)) {
+      const bg = scene.background
+      if (typeof bg.mediaId === 'string' && !bg.imageUrl) {
+        const assetId = mediaAssetMap.get(bg.mediaId)
+        if (assetId) {
+          bg.imageUrl = `/api/internal/immich/${assetId}/original`
+        }
+      }
+    }
+    if (Array.isArray(scene.elements)) {
+      for (const el of scene.elements) {
+        if (!isPlainObject(el) || !isPlainObject(el.props)) continue
+        if (typeof el.props.mediaId === 'string' && !el.props.imageUrl) {
+          const assetId = mediaAssetMap.get(el.props.mediaId)
+          if (assetId) {
+            el.props.imageUrl = `/api/internal/immich/${assetId}/original`
+          }
+        }
+      }
+    }
+  }
+  return cloned
+}
+
+function validateBox(box, path) {
   if (!isPlainObject(box)) return `${path}.box must be an object`
   const { x, y, w, h, anchor } = box
   if (!isFiniteNumber(x) || x < 0 || x > 100) return `${path}.box.x must be in 0..100`
@@ -60,7 +181,7 @@ function validateBox(box: unknown, path: string): string | null {
   return null
 }
 
-function validateElementV2(el: Record<string, unknown>, path: string): string | null {
+function validateElementV2(el, path) {
   if (typeof el.id !== 'string' || el.id.trim().length === 0 || el.id.length > 64) {
     return `${path}.id must be a non-empty string (<= 64 chars)`
   }
@@ -79,7 +200,10 @@ function validateElementV2(el: Record<string, unknown>, path: string): string | 
     }
     if (
       enterFrame !== undefined &&
-      (!isFiniteNumber(enterFrame) || !Number.isInteger(enterFrame) || enterFrame < 0 || enterFrame > 1800)
+      (!isFiniteNumber(enterFrame) ||
+        !Number.isInteger(enterFrame) ||
+        enterFrame < 0 ||
+        enterFrame > 1800)
     ) {
       return `${path}.animation.enterFrame must be an integer in 0..1800`
     }
@@ -142,13 +266,20 @@ function validateElementV2(el: Record<string, unknown>, path: string): string | 
   }
 
   if (el.type === 'text' || el.type === 'badge') {
-    if (props.text !== undefined && (typeof props.text !== 'string' || props.text.length > SCENE_LIMITS.MAX_TEXT_LENGTH)) {
+    if (
+      props.text !== undefined &&
+      (typeof props.text !== 'string' || props.text.length > SCENE_LIMITS.MAX_TEXT_LENGTH)
+    ) {
       return `${path}.props.text must be a string (<= ${SCENE_LIMITS.MAX_TEXT_LENGTH} chars)`
     }
   }
 
   if (el.type === 'list') {
-    if (!Array.isArray(props.items) || props.items.length === 0 || props.items.length > SCENE_LIMITS.MAX_LIST_ITEMS) {
+    if (
+      !Array.isArray(props.items) ||
+      props.items.length === 0 ||
+      props.items.length > SCENE_LIMITS.MAX_LIST_ITEMS
+    ) {
       return `${path}.props.items must be a non-empty array (<= ${SCENE_LIMITS.MAX_LIST_ITEMS} items)`
     }
     for (let i = 0; i < props.items.length; i++) {
@@ -163,11 +294,10 @@ function validateElementV2(el: Record<string, unknown>, path: string): string | 
 }
 
 /**
- * Strict declarative validator for SceneJson v1 (retrocompatible) and v2 (agent-generated).
- * Pure JSON only; rejects SSRF URLs, out-of-palette tokens, excessive duration/elements,
- * and out-of-range boxes.
+ * Single-source-of-truth validator for SceneJson v1 (retrocompatible) and v2 (agent-generated).
+ * Pure zero-dep ESM shared by Studio, Renderer, and SocialComposition.
  */
-export function validateSceneJson(input: unknown): SceneValidationResult {
+export function validateSceneJson(input) {
   if (!isPlainObject(input)) {
     return { ok: false, error: 'sceneJson must be an object' }
   }
@@ -219,7 +349,11 @@ export function validateSceneJson(input: unknown): SceneValidationResult {
     }
 
     const durationSec = scene.durationSec ?? (mediaType === 'image' ? 1 : 3)
-    if (!isFiniteNumber(durationSec) || durationSec <= 0 || durationSec > SCENE_LIMITS.MAX_TOTAL_DURATION_SEC) {
+    if (
+      !isFiniteNumber(durationSec) ||
+      durationSec <= 0 ||
+      durationSec > SCENE_LIMITS.MAX_TOTAL_DURATION_SEC
+    ) {
       return {
         ok: false,
         error: `${sPath}.durationSec must be in (0, ${SCENE_LIMITS.MAX_TOTAL_DURATION_SEC}]`,
@@ -234,7 +368,11 @@ export function validateSceneJson(input: unknown): SceneValidationResult {
     if (bg.type !== 'media' && bg.type !== 'color') {
       return { ok: false, error: `${sPath}.background.type must be media or color` }
     }
-    if (typeof bg.imageUrl === 'string' && bg.imageUrl.length > 0 && !isAllowedSocialImageUrl(bg.imageUrl)) {
+    if (
+      typeof bg.imageUrl === 'string' &&
+      bg.imageUrl.length > 0 &&
+      !isAllowedSocialImageUrl(bg.imageUrl)
+    ) {
       return { ok: false, error: `${sPath}.background.imageUrl is disallowed` }
     }
 
@@ -301,5 +439,5 @@ export function validateSceneJson(input: unknown): SceneValidationResult {
     }
   }
 
-  return { ok: true, value: input as unknown as SceneJson }
+  return { ok: true, value: input }
 }

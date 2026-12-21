@@ -5,6 +5,7 @@ export {
   ALLOWED_ELEMENT_TYPES,
   ANIMATION_PRESETS,
   BRAND_COLOR_TOKENS,
+  SCENE_LIMITS,
   SCENE_TRANSITIONS,
   getCanvasDimensions,
   getTotalDurationInFrames,
@@ -14,6 +15,8 @@ export {
   resolveBrandColor,
   resolveBrowserImageUrl,
   resolveRendererImageUrl,
+  resolveSceneMediaUrls,
+  validateSceneJson,
   type AnimationPreset,
   type AspectRatio,
   type BrandColorToken,
@@ -24,12 +27,8 @@ export {
   type MediaType,
   type SceneJson,
   type SceneTransition,
+  type SceneValidationResult,
   type SocialElement,
   type SocialElementType,
   type SocialScene,
 } from './types'
-export {
-  SCENE_LIMITS,
-  validateSceneJson,
-  type SceneValidationResult,
-} from './validator'
