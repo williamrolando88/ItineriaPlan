@@ -13,7 +13,10 @@
       "name": "Webhook Explore Topic",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
@@ -24,7 +27,10 @@
       "name": "Normalize Brief",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [440, 300]
+      "position": [
+        440,
+        300
+      ]
     },
     {
       "parameters": {
@@ -33,7 +39,10 @@
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            { "name": "Authorization", "value": "={{ 'Bearer ' + $env.GEMINI_API_KEY }}" }
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.GEMINI_API_KEY }}"
+            }
           ]
         },
         "sendBody": true,
@@ -45,7 +54,10 @@
       "name": "Embed Topic (gemini-embedding-2)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [660, 300]
+      "position": [
+        660,
+        300
+      ]
     },
     {
       "parameters": {
@@ -54,7 +66,10 @@
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            { "name": "Authorization", "value": "={{ 'Bearer ' + $env.SOCIAL_API_KEY }}" }
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.SOCIAL_API_KEY }}"
+            }
           ]
         },
         "sendBody": true,
@@ -66,7 +81,34 @@
       "name": "Studio RAG Media Search",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [880, 300]
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($env.STUDIO_URL || 'http://itineriaplan-studio:3333') + '/api/social/templates?status=active&mediaType=' + encodeURIComponent($('Normalize Brief').item.json.mediaType) + '&aspectRatio=' + encodeURIComponent($('Normalize Brief').item.json.aspectRatio) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.SOCIAL_API_KEY }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fetch-templates",
+      "name": "Fetch Active Template Catalog",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ]
     },
     {
       "parameters": {
@@ -75,30 +117,221 @@
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            { "name": "Authorization", "value": "={{ 'Bearer ' + $env.OPENGATEWAY_API_KEY }}" }
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.OPENGATEWAY_API_KEY }}"
+            }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: $env.OPENGATEWAY_TEXT_MODEL || 'deepseek-v4.1-flash-eco', response_format: { type: 'json_object' }, messages: [{ role: 'system', content: 'Eres director de arte y redactor de ItineriaPlan. Diseña la publicación completa devolviendo SOLO JSON con {\"caption\": string, \"mediaIds\": string[], \"sceneJson\": SceneJsonV2}. Reglas estrictas de SceneJsonV2: schemaVersion=2, mediaType (image|video), aspectRatio (4:5|1:1|9:16), fps=30, scenes (1..10, suma durationSec<=60). Cada escena tiene id, durationSec, transition (cut|fade), background ({type:\"media\"|\"color\", mediaId (solo de candidatos RAG), colorToken, objectPosition, animation:\"none\"|\"fade-in\"|\"slide-up\"|\"ken-burns\"|\"scale-in\"}) y elements (<=25). Tipos permitidos: text, badge, image, logo, gradient, card, shape, divider, list. Cajas box:{x,y,w,h} en 0..100 (w>0, h>0). style opcional:{zIndex,padding,borderRadius,opacity}. animation opcional:{preset,enterFrame,durationFrames}. SOLO usa tokens de marca (NUNCA hex): surface-light, surface-elevated, surface-muted, surface-dark, surface-dark-elevated, brand-card, brand-card-dark, ink-dark, ink-secondary, ink-muted, brand-primary, brand-primary-hover, brand-accent, brand-star, brand-border, brand-border-dark, transparent. En gradient usa fromToken, toToken, fromOpacity, toOpacity. En list usa items:string[] y ordered:boolean. Nunca inventes mediaIds ni URLs externas.' }, { role: 'user', content: JSON.stringify({ brief: $('Normalize Brief').item.json, candidates: ($json.items || []).map((c) => ({ id: c.id, tags: c.tags, story: c.story, location: c.location, score: c.score })) }) }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ model: $env.OPENGATEWAY_TEXT_MODEL || 'deepseek-v4.1-flash-eco', response_format: { type: 'json_object' }, messages: [{ role: 'system', content: \"Eres director de arte y redactor de ItineriaPlan. Elige la mejor accion entre la plantilla activa del catalogo y devuelve SOLO JSON. Preferencia obligatoria: 1) reuse (por defecto): { \\\"action\\\": \\\"reuse\\\", \\\"templateSlug\\\": string, \\\"caption\\\": string, \\\"mediaIds\\\": string[], \\\"content\\\": { \\\"scenes\\\": [{ \\\"mediaId\\\": string, \\\"headline\\\": string }] } } 2) duplicate: { \\\"action\\\": \\\"duplicate\\\", \\\"parentTemplateSlug\\\": string, \\\"caption\\\": string, \\\"mediaIds\\\": string[], \\\"content\\\": { \\\"scenes\\\": [...] }, \\\"template\\\": { \\\"slug\\\": string, \\\"name\\\": string, \\\"description\\\": string, \\\"tags\\\": string[], \\\"slots\\\": string[], \\\"layoutJson\\\": SceneJsonV2 } } 3) create: { \\\"action\\\": \\\"create\\\", \\\"caption\\\": string, \\\"mediaIds\\\": string[], \\\"content\\\": { \\\"scenes\\\": [...] }, \\\"template\\\": { \\\"slug\\\": string, \\\"name\\\": string, \\\"description\\\": string, \\\"tags\\\": string[], \\\"slots\\\": string[], \\\"layoutJson\\\": SceneJsonV2 } } Solo usa duplicate o create si reuse no encaja; si existe una plantilla activa adecuada usa reuse. En TODAS las acciones incluye mediaIds (ids de candidatos RAG) y content ({ scenes: [{ mediaId, headline }] }) con las fotos elegidas. Reglas estrictas de layoutJson (SceneJsonV2): schemaVersion=2, mediaType (image|video), aspectRatio (4:5|1:1|9:16), fps=30, scenes (1..10, suma durationSec<=60). Cada escena tiene id, durationSec, transition (cut|fade), background y elements (<=25). En saved template layoutJson usa SIEMPRE background: { \\\"type\\\": \\\"color\\\", \\\"colorToken\\\": \\\"...\\\" } (sin imageUrl ni mediaId); nunca hardcodees URLs de imagen. Tipos permitidos de element: text, badge, image, logo, gradient, card, shape, divider, list. Cajas box:{x,y,w,h} en 0..100 (w>0, h>0). style opcional:{zIndex,padding,borderRadius,opacity}. animation opcional:{preset,enterFrame,durationFrames}. SOLO usa tokens de marca (NUNCA hex): surface-light, surface-elevated, surface-muted, surface-dark, surface-dark-elevated, brand-card, brand-card-dark, ink-dark, ink-secondary, ink-muted, brand-primary, brand-primary-hover, brand-accent, brand-star, brand-border, brand-border-dark, transparent. En gradient usa fromToken, toToken, fromOpacity, toOpacity. En list usa items:string[] y ordered:boolean. Coloca los mediaIds elegidos en mediaIds y en content.scenes[*].mediaId. Nunca inventes mediaIds ni URLs externas.\" + ' Catalogo activo: ' + JSON.stringify(($('Fetch Active Template Catalog').item.json.items || []).map((t) => ({ slug: t.slug, name: t.name, description: t.description, tags: t.tags, slots: t.slots, useCount: t.useCount }))) }, { role: 'user', content: JSON.stringify({ brief: $('Normalize Brief').item.json, candidates: ($('Studio RAG Media Search').item.json.items || []).map((c) => ({ id: c.id, tags: c.tags, story: c.story, location: c.location, score: c.score })) }) }] }) }}",
         "options": {}
       },
       "id": "llm-copy",
-      "name": "Generate Copy & SceneJson v2 (DeepSeek)",
+      "name": "Generate Decision & Draft (DeepSeek)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1100, 300]
+      "position": [
+        1320,
+        300
+      ]
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const raw = $json.choices?.[0]?.message?.content ?? '{}';\nconst cleaned = String(raw)\n  .trim()\n  .replace(/^```(?:json)?\\s*/i, '')\n  .replace(/\\s*```$/, '')\n  .trim();\nlet draft;\ntry {\n  draft = JSON.parse(cleaned);\n} catch {\n  draft = {};\n}\nif (!draft || typeof draft !== 'object' || Array.isArray(draft)) {\n  draft = {};\n}\nconst brief = $('Normalize Brief').item.json;\nconst candidates = $('Studio RAG Media Search').item.json.items || [];\nconst allowedIds = new Set(candidates.map((i) => i.id));\nconst mediaIds = Array.isArray(draft.mediaIds) ? draft.mediaIds.filter((id) => allowedIds.has(id)) : [];\n\nlet validSceneJson = null;\nconst sceneJson = draft.sceneJson;\nif (sceneJson && typeof sceneJson === 'object' && !Array.isArray(sceneJson) && Array.isArray(sceneJson.scenes) && sceneJson.scenes.length > 0) {\n  const groundedScenes = [];\n  let totalSec = 0;\n  for (const s of sceneJson.scenes) {\n    if (!s || typeof s !== 'object' || Array.isArray(s)) continue;\n    const scene = { ...s };\n\n    if (scene.background && typeof scene.background === 'object' && !Array.isArray(scene.background)) {\n      const bg = { ...scene.background };\n      if (bg.type === 'media') {\n        if (allowedIds.has(bg.mediaId)) {\n          if (!mediaIds.includes(bg.mediaId)) mediaIds.push(bg.mediaId);\n          delete bg.imageUrl;\n        } else {\n          bg.type = 'color';\n          delete bg.mediaId;\n          delete bg.imageUrl;\n        }\n      } else {\n        delete bg.imageUrl;\n        delete bg.mediaId;\n      }\n      scene.background = bg;\n    }\n\n    if (Array.isArray(scene.elements)) {\n      const elements = [];\n      for (const el of scene.elements) {\n        if (!el || typeof el !== 'object' || Array.isArray(el)) continue;\n        const nextEl = { ...el };\n        const props = el.props && typeof el.props === 'object' && !Array.isArray(el.props) ? { ...el.props } : el.props;\n        if (el.type === 'image') {\n          if (!props || !allowedIds.has(props.mediaId)) continue;\n          if (!mediaIds.includes(props.mediaId)) mediaIds.push(props.mediaId);\n          delete props.imageUrl;\n        } else if (props && typeof props === 'object') {\n          delete props.imageUrl;\n          delete props.mediaId;\n        }\n        if (props !== el.props) nextEl.props = props;\n        elements.push(nextEl);\n      }\n      scene.elements = elements;\n    }\n\n    const rawDur = Number(scene.durationSec);\n    const dur = Number.isFinite(rawDur) && rawDur > 0 ? rawDur : (brief.mediaType === 'image' ? 1 : 3);\n    if (groundedScenes.length === 0 && dur > 60) {\n      scene.durationSec = 60;\n      groundedScenes.push(scene);\n      totalSec = 60;\n      break;\n    }\n    if (totalSec + dur > 60) break;\n    if (!Number.isFinite(rawDur) || rawDur <= 0) scene.durationSec = dur;\n    groundedScenes.push(scene);\n    totalSec += dur;\n  }\n\n  if (groundedScenes.length > 0) {\n    validSceneJson = {\n      ...draft.sceneJson,\n      mediaType: brief.mediaType,\n      aspectRatio: brief.aspectRatio,\n      fps: draft.sceneJson.fps ?? 30,\n      scenes: groundedScenes,\n    };\n  }\n}\n\nconst payload = {\n  platform: brief.platform,\n  mediaType: brief.mediaType,\n  caption: String(draft.caption || '').trim(),\n  mediaIds,\n  renderNow: brief.renderNow,\n};\nif (validSceneJson) {\n  payload.sceneJson = validSceneJson;\n} else {\n  payload.templateSlug = brief.templateSlug;\n  payload.content = draft.content || { scenes: mediaIds.slice(0, brief.neededPhotos).map((id) => ({ mediaId: id, headline: brief.topic })) };\n}\nreturn { json: payload };"
+        "jsCode": "const raw = $json.choices?.[0]?.message?.content ?? '{}';\nconst cleaned = String(raw)\n  .trim()\n  .replace(/^```(?:json)?\\s*/i, '')\n  .replace(/\\s*```$/, '')\n  .trim();\nlet draft;\ntry {\n  draft = JSON.parse(cleaned);\n} catch {\n  draft = {};\n}\nif (!draft || typeof draft !== 'object' || Array.isArray(draft)) {\n  draft = {};\n}\nconst brief = $('Normalize Brief').item.json;\nconst candidates = $('Studio RAG Media Search').item.json.items || [];\nconst allowedIds = new Set(candidates.map((i) => i.id));\nconst mediaIds = Array.isArray(draft.mediaIds) ? draft.mediaIds.filter((id) => allowedIds.has(id)) : [];\nconst catalog = $('Fetch Active Template Catalog').item.json.items || [];\nconst allowedSlugs = new Set(catalog.map((t) => t.slug));\nconst isPlainObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);\n\nfunction groundScenes(input, templateSkeleton) {\n  if (!isPlainObject(input) || !Array.isArray(input.scenes) || input.scenes.length === 0) return null;\n  const groundedScenes = [];\n  let totalSec = 0;\n  for (const s of input.scenes) {\n    if (!isPlainObject(s)) continue;\n    const scene = { ...s };\n\n    if (isPlainObject(scene.background)) {\n      const bg = { ...scene.background };\n      if (templateSkeleton) {\n        bg.type = 'color';\n        delete bg.imageUrl;\n        delete bg.mediaId;\n      } else if (bg.type === 'media' && allowedIds.has(bg.mediaId)) {\n        if (!mediaIds.includes(bg.mediaId)) mediaIds.push(bg.mediaId);\n        delete bg.imageUrl;\n      } else {\n        bg.type = 'color';\n        delete bg.mediaId;\n        delete bg.imageUrl;\n      }\n      scene.background = bg;\n    }\n\n    if (Array.isArray(scene.elements)) {\n      const elements = [];\n      for (const el of scene.elements) {\n        if (!isPlainObject(el)) continue;\n        const nextEl = { ...el };\n        const props = isPlainObject(el.props) ? { ...el.props } : el.props;\n        if (el.type === 'image') {\n          if (!isPlainObject(props) || !allowedIds.has(props.mediaId)) continue;\n          if (!mediaIds.includes(props.mediaId)) mediaIds.push(props.mediaId);\n          delete props.imageUrl;\n        } else if (isPlainObject(props)) {\n          delete props.imageUrl;\n          delete props.mediaId;\n        }\n        if (props !== el.props) nextEl.props = props;\n        elements.push(nextEl);\n      }\n      scene.elements = elements;\n    }\n\n    const rawDur = Number(scene.durationSec);\n    const dur = Number.isFinite(rawDur) && rawDur > 0 ? rawDur : (brief.mediaType === 'image' ? 1 : 3);\n    if (groundedScenes.length === 0 && dur > 60) {\n      scene.durationSec = 60;\n      groundedScenes.push(scene);\n      totalSec = 60;\n      break;\n    }\n    if (totalSec + dur > 60) break;\n    if (!Number.isFinite(rawDur) || rawDur <= 0) scene.durationSec = dur;\n    groundedScenes.push(scene);\n    totalSec += dur;\n  }\n  if (groundedScenes.length === 0) return null;\n  return {\n    ...input,\n    mediaType: brief.mediaType,\n    aspectRatio: brief.aspectRatio,\n    fps: input.fps ?? 30,\n    scenes: groundedScenes,\n  };\n}\n\nlet action = 'reuse';\nlet templateSlug = '';\nlet parentTemplateSlug = null;\nlet groundedTemplate = null;\nconst rawTemplate = isPlainObject(draft.template) ? draft.template : null;\n\nif (draft.action === 'duplicate' && allowedSlugs.has(draft.parentTemplateSlug) && rawTemplate) {\n  action = 'duplicate';\n  parentTemplateSlug = draft.parentTemplateSlug;\n  groundedTemplate = {\n    slug: rawTemplate.slug,\n    name: rawTemplate.name,\n    description: rawTemplate.description ?? '',\n    tags: Array.isArray(rawTemplate.tags) ? rawTemplate.tags : [],\n    slots: Array.isArray(rawTemplate.slots) ? rawTemplate.slots : [],\n  };\n  const groundedLayout = groundScenes(rawTemplate.layoutJson, true);\n  if (groundedLayout) groundedTemplate.layoutJson = groundedLayout;\n} else if (draft.action === 'create' && rawTemplate) {\n  action = 'create';\n  groundedTemplate = {\n    slug: rawTemplate.slug,\n    name: rawTemplate.name,\n    description: rawTemplate.description ?? '',\n    tags: Array.isArray(rawTemplate.tags) ? rawTemplate.tags : [],\n    slots: Array.isArray(rawTemplate.slots) ? rawTemplate.slots : [],\n  };\n  const groundedLayout = groundScenes(rawTemplate.layoutJson, true);\n  if (groundedLayout) groundedTemplate.layoutJson = groundedLayout;\n} else {\n  action = 'reuse';\n  templateSlug = allowedSlugs.has(draft.templateSlug) ? draft.templateSlug : (catalog[0]?.slug || brief.templateSlug);\n}\n\nlet content = null;\nif (isPlainObject(draft.content) && Array.isArray(draft.content.scenes)) {\n  const groundedContentScenes = [];\n  for (const scene of draft.content.scenes) {\n    if (!isPlainObject(scene)) continue;\n    const nextScene = { ...scene };\n    if (nextScene.mediaId !== undefined && nextScene.mediaId !== null) {\n      if (allowedIds.has(nextScene.mediaId)) {\n        if (!mediaIds.includes(nextScene.mediaId)) mediaIds.push(nextScene.mediaId);\n      } else {\n        delete nextScene.mediaId;\n      }\n    }\n    groundedContentScenes.push(nextScene);\n  }\n  if (groundedContentScenes.length > 0) {\n    content = { ...draft.content, scenes: groundedContentScenes };\n  }\n}\nif (!isPlainObject(content)) {\n  content = { scenes: mediaIds.slice(0, brief.neededPhotos).map((id) => ({ mediaId: id, headline: brief.topic })) };\n}\n\nconst caption = String(draft.caption || '').trim();\nconst postSlug = action === 'reuse' ? templateSlug : (groundedTemplate?.slug || '');\nconst postPayload = {\n  platform: brief.platform,\n  mediaType: brief.mediaType,\n  caption,\n  mediaIds,\n  templateSlug: postSlug,\n  content,\n  renderNow: brief.renderNow,\n};\n\nreturn {\n  json: {\n    action,\n    templateSlug: action === 'reuse' ? templateSlug : null,\n    parentTemplateSlug,\n    caption,\n    mediaIds,\n    content,\n    template: groundedTemplate,\n    postPayload,\n  },\n};"
       },
       "id": "prepare-draft",
-      "name": "Sanitize v2 Spec & Build Studio Payload",
+      "name": "Parse & Ground Decision",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1320, 300]
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-reuse",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "reuse",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reuse"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-duplicate",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "duplicate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "duplicate"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-create",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "create",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "create"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "route-action",
+      "name": "Route Template Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($env.STUDIO_URL || 'http://itineriaplan-studio:3333') + '/api/social/templates/' + encodeURIComponent($('Parse & Ground Decision').item.json.parentTemplateSlug) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.SOCIAL_API_KEY }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fetch-parent-template",
+      "name": "Fetch Parent Template",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const decision = $('Parse & Ground Decision').item.json;\nconst brief = $('Normalize Brief').item.json;\nconst parent = $json;\nconst tpl = decision.template || {};\nreturn {\n  json: {\n    slug: tpl.slug,\n    name: tpl.name,\n    description: tpl.description ?? '',\n    tags: Array.isArray(tpl.tags) ? tpl.tags : [],\n    slots: Array.isArray(tpl.slots) ? tpl.slots : [],\n    mediaType: brief.mediaType,\n    aspectRatio: brief.aspectRatio,\n    layoutJson: tpl.layoutJson ?? parent.layoutJson,\n    parentTemplateId: parent.id,\n    createdBy: 'agent',\n  },\n};"
+      },
+      "id": "build-duplicate-template",
+      "name": "Build Duplicate Template Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const decision = $('Parse & Ground Decision').item.json;\nconst brief = $('Normalize Brief').item.json;\nconst tpl = decision.template || {};\nreturn {\n  json: {\n    slug: tpl.slug,\n    name: tpl.name,\n    description: tpl.description ?? '',\n    tags: Array.isArray(tpl.tags) ? tpl.tags : [],\n    slots: Array.isArray(tpl.slots) ? tpl.slots : [],\n    mediaType: brief.mediaType,\n    aspectRatio: brief.aspectRatio,\n    layoutJson: tpl.layoutJson ?? {},\n    createdBy: 'agent',\n  },\n};"
+      },
+      "id": "build-create-template",
+      "name": "Build Create Template Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.STUDIO_URL || 'http://itineriaplan-studio:3333') + '/api/social/templates' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.SOCIAL_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "create-template",
+      "name": "Create Template",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const decision = $('Parse & Ground Decision').item.json;\nconst base = decision.postPayload || {};\nreturn {\n  json: {\n    postPayload: {\n      platform: base.platform,\n      mediaType: base.mediaType,\n      caption: decision.caption,\n      mediaIds: decision.mediaIds,\n      templateSlug: $json.slug,\n      content: decision.content,\n      renderNow: base.renderNow,\n    },\n  },\n};"
+      },
+      "id": "build-post-from-template",
+      "name": "Build Post From Template",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        540
+      ]
     },
     {
       "parameters": {
@@ -107,28 +340,185 @@
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            { "name": "Authorization", "value": "={{ 'Bearer ' + $env.SOCIAL_API_KEY }}" }
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.SOCIAL_API_KEY }}"
+            }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json) }}",
+        "jsonBody": "={{ JSON.stringify($json.postPayload || $json) }}",
         "options": {}
       },
       "id": "studio-create-post",
       "name": "Studio Create Draft Post",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1540, 300]
+      "position": [
+        2860,
+        300
+      ]
     }
   ],
   "connections": {
-    "Webhook Explore Topic": { "main": [[{ "node": "Normalize Brief", "type": "main", "index": 0 }]] },
-    "Normalize Brief": { "main": [[{ "node": "Embed Topic (gemini-embedding-2)", "type": "main", "index": 0 }]] },
-    "Embed Topic (gemini-embedding-2)": { "main": [[{ "node": "Studio RAG Media Search", "type": "main", "index": 0 }]] },
-    "Studio RAG Media Search": { "main": [[{ "node": "Generate Copy & SceneJson v2 (DeepSeek)", "type": "main", "index": 0 }]] },
-    "Generate Copy & SceneJson v2 (DeepSeek)": { "main": [[{ "node": "Sanitize v2 Spec & Build Studio Payload", "type": "main", "index": 0 }]] },
-    "Sanitize v2 Spec & Build Studio Payload": { "main": [[{ "node": "Studio Create Draft Post", "type": "main", "index": 0 }]] }
+    "Webhook Explore Topic": {
+      "main": [
+        [
+          {
+            "node": "Normalize Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Brief": {
+      "main": [
+        [
+          {
+            "node": "Embed Topic (gemini-embedding-2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed Topic (gemini-embedding-2)": {
+      "main": [
+        [
+          {
+            "node": "Studio RAG Media Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Studio RAG Media Search": {
+      "main": [
+        [
+          {
+            "node": "Fetch Active Template Catalog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Active Template Catalog": {
+      "main": [
+        [
+          {
+            "node": "Generate Decision & Draft (DeepSeek)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Decision & Draft (DeepSeek)": {
+      "main": [
+        [
+          {
+            "node": "Parse & Ground Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & Ground Decision": {
+      "main": [
+        [
+          {
+            "node": "Route Template Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Template Action": {
+      "main": [
+        [
+          {
+            "node": "Studio Create Draft Post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Parent Template",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Create Template Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Parent Template": {
+      "main": [
+        [
+          {
+            "node": "Build Duplicate Template Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Duplicate Template Payload": {
+      "main": [
+        [
+          {
+            "node": "Create Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Create Template Payload": {
+      "main": [
+        [
+          {
+            "node": "Create Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Template": {
+      "main": [
+        [
+          {
+            "node": "Build Post From Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Post From Template": {
+      "main": [
+        [
+          {
+            "node": "Studio Create Draft Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
   "settings": {
     "executionOrder": "v1"
