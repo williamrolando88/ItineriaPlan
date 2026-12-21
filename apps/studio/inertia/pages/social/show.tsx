@@ -3,7 +3,16 @@ import { router } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import { Player, type PlayerRef } from '@remotion/player'
 import { toast } from 'sonner'
-import { ArrowLeft, CheckCircle2, Copy, Download, Save, Sparkles } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  CheckCircle2,
+  Copy,
+  Download,
+  Save,
+  Sparkles,
+} from 'lucide-react'
 import {
   SocialComposition,
   getCanvasDimensions,
@@ -30,8 +39,8 @@ function clamp(value: number, min: number, max: number): number {
 function normalizeSceneJson(post: StudioSocialPost): SceneJson {
   const raw = post.sceneJson as Partial<SceneJson>
   return {
-    schemaVersion: 1,
-    templateSlug: raw.templateSlug ?? 'custom',
+    schemaVersion: raw.schemaVersion === 2 ? 2 : 1,
+    templateSlug: raw.templateSlug ?? (raw.schemaVersion === 2 ? undefined : 'custom'),
     mediaType: raw.mediaType ?? post.mediaType,
     aspectRatio: raw.aspectRatio ?? (post.mediaType === 'video' ? '9:16' : '4:5'),
     fps: raw.fps ?? 30,
@@ -90,6 +99,22 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
               elements: scene.elements.map((el) => (el.id === elementId ? updater(el) : el)),
             }
       ),
+    }))
+  }
+
+  function moveElementOrder(elementId: string, direction: -1 | 1) {
+    setSceneJson((prev) => ({
+      ...prev,
+      scenes: prev.scenes.map((scene, idx) => {
+        if (idx !== activeSceneIdx) return scene
+        const list = [...scene.elements]
+        const currentIdx = list.findIndex((el) => el.id === elementId)
+        const targetIdx = currentIdx + direction
+        if (currentIdx < 0 || targetIdx < 0 || targetIdx >= list.length) return scene
+        const [moved] = list.splice(currentIdx, 1)
+        list.splice(targetIdx, 0, moved)
+        return { ...scene, elements: list }
+      }),
     }))
   }
 
@@ -153,6 +178,7 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="brand">{t.tabs[post.status] ?? post.status}</Badge>
           <Badge variant="default">{sceneJson.aspectRatio}</Badge>
+          <Badge variant="default">{`v${sceneJson.schemaVersion}`}</Badge>
         </div>
       </div>
 
@@ -269,6 +295,32 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
 
                 {selectedElement ? (
                   <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="default">{selectedElement.type}</Badge>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => moveElementOrder(selectedElement.id, -1)}
+                          title={t.moveLayerDown}
+                        >
+                          <ArrowDown className="size-3.5" aria-hidden="true" />
+                          {t.moveLayerDown}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => moveElementOrder(selectedElement.id, 1)}
+                          title={t.moveLayerUp}
+                        >
+                          <ArrowUp className="size-3.5" aria-hidden="true" />
+                          {t.moveLayerUp}
+                        </Button>
+                      </div>
+                    </div>
+
                     {selectedElement.type === 'text' || selectedElement.type === 'badge' ? (
                       <div className="space-y-1.5">
                         <Label htmlFor={`el-${selectedElement.id}-text`}>{t.textLabel}</Label>
@@ -286,6 +338,45 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
                             }))
                           }
                         />
+                      </div>
+                    ) : null}
+
+                    {selectedElement.type === 'list' ? (
+                      <div className="space-y-2">
+                        <Label htmlFor={`el-${selectedElement.id}-items`}>{t.listItemsLabel}</Label>
+                        <textarea
+                          id={`el-${selectedElement.id}-items`}
+                          rows={4}
+                          value={
+                            Array.isArray(selectedElement.props.items)
+                              ? selectedElement.props.items.join('\n')
+                              : ''
+                          }
+                          onChange={(e) => {
+                            const items = e.target.value
+                              .split('\n')
+                              .map((line) => line.trim())
+                              .filter(Boolean)
+                            updateElement(selectedElement.id, (el) => ({
+                              ...el,
+                              props: { ...el.props, items },
+                            }))
+                          }}
+                          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        />
+                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <input
+                            type="checkbox"
+                            checked={selectedElement.props.ordered === true}
+                            onChange={(e) =>
+                              updateElement(selectedElement.id, (el) => ({
+                                ...el,
+                                props: { ...el.props, ordered: e.target.checked },
+                              }))
+                            }
+                          />
+                          {t.listOrderedLabel}
+                        </label>
                       </div>
                     ) : null}
 

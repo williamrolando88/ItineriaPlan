@@ -4,7 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 import env from '#start/env'
 import Publication from '#models/publication'
 import { buildRenderedUrl, renderPublicationAsset } from '#services/renderer_client'
-import { hasOnlyAllowedImageUrls } from '#services/scene_merger'
+import { validateSceneJson } from '#services/scene_validator'
 import {
   PUBLICATION_STATUS,
   PUBLICATION_STATUSES,
@@ -31,16 +31,17 @@ function serializeStudioPost(post: Publication) {
   }
 }
 
-function applyDraftChanges(post: Publication, request: HttpContext['request']): boolean {
+function applyDraftChanges(post: Publication, request: HttpContext['request']): string | null {
   const caption = request.input('caption')
   const platform = request.input('platform')
   const sceneJson = request.input('sceneJson')
 
-  if (sceneJson && typeof sceneJson === 'object' && !Array.isArray(sceneJson)) {
-    if (!hasOnlyAllowedImageUrls(sceneJson as Record<string, unknown>)) {
-      return false
+  if (sceneJson !== undefined) {
+    const validation = validateSceneJson(sceneJson)
+    if (!validation.ok) {
+      return validation.error
     }
-    post.sceneJson = sceneJson as Record<string, unknown>
+    post.sceneJson = validation.value
   }
 
   if (typeof caption === 'string') {
@@ -50,7 +51,7 @@ function applyDraftChanges(post: Publication, request: HttpContext['request']): 
     post.platform = platform as SocialPlatform
   }
 
-  return true
+  return null
 }
 
 export default class SocialStudioController {
@@ -136,8 +137,9 @@ export default class SocialStudioController {
       return response.notFound({ error: 'Publicación no encontrada' })
     }
 
-    if (!applyDraftChanges(post, request)) {
-      return response.unprocessableEntity({ error: 'sceneJson contains disallowed imageUrl' })
+    const draftError = applyDraftChanges(post, request)
+    if (draftError) {
+      return response.unprocessableEntity({ error: draftError })
     }
 
     await post.save()
@@ -151,8 +153,9 @@ export default class SocialStudioController {
       return response.notFound({ error: 'Publicación no encontrada' })
     }
 
-    if (!applyDraftChanges(post, request)) {
-      return response.unprocessableEntity({ error: 'sceneJson contains disallowed imageUrl' })
+    const draftError = applyDraftChanges(post, request)
+    if (draftError) {
+      return response.unprocessableEntity({ error: draftError })
     }
 
     await post.save()

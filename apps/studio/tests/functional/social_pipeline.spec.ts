@@ -587,4 +587,154 @@ test.group('Social pipeline API (pgvector RAG, posts, and media serving)', (grou
     assert.equal(post.status, PUBLICATION_STATUS.PUBLISHED)
     assert.isNotNull(post.publishedAt)
   })
+
+  test('accepts declarative SceneJson v2 without templateSlug and rejects invalid v2 specs with 422', async ({
+    assert,
+  }) => {
+    const baseUrl = getBaseUrl()
+    const apiKey = env.get('SOCIAL_API_KEY')?.release()
+    assert.isString(apiKey, 'SOCIAL_API_KEY must be set in test environment')
+
+    const immichAssetId = '44444444-4444-4444-8444-444444444444'
+    const mediaRes = await fetch(`${baseUrl}/api/social/media`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        immichAssetId,
+        source: 'immich',
+        tags: ['galapagos', 'playa'],
+        story: 'Atardecer tranquilo en Tortuga Bay.',
+        embedding: unitVector(0),
+        aspectRatio: '4:5',
+      }),
+    })
+    assert.equal(mediaRes.status, 201)
+    const media = (await mediaRes.json()) as { id: string }
+
+    // Valid v2 spec without templateSlug — Studio resolves background.mediaId -> internal Immich proxy
+    const v2Spec = {
+      schemaVersion: 2,
+      mediaType: 'image',
+      aspectRatio: '4:5',
+      fps: 30,
+      scenes: [
+        {
+          id: 'scene-1',
+          durationSec: 1,
+          transition: 'cut',
+          background: {
+            type: 'media',
+            mediaId: media.id,
+            colorToken: 'surface-dark',
+          },
+          elements: [
+            {
+              id: 'card-bg',
+              type: 'card',
+              box: { x: 6, y: 60, w: 88, h: 34 },
+              props: { backgroundToken: 'brand-card-dark', borderColorToken: 'brand-border-dark' },
+              style: { zIndex: 1, borderRadius: 20, opacity: 0.92 },
+            },
+            {
+              id: 'bullets',
+              type: 'list',
+              box: { x: 10, y: 65, w: 80, h: 24 },
+              props: {
+                items: ['Camina temprano a Tortuga Bay', 'Lleva agua y protector solar'],
+                ordered: true,
+                colorToken: 'surface-light',
+              },
+              style: { zIndex: 2 },
+            },
+          ],
+        },
+      ],
+    }
+
+    const createRes = await fetch(`${baseUrl}/api/social/posts`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        platform: 'ig',
+        mediaType: 'image',
+        caption: 'Guía rápida de Tortuga Bay',
+        mediaIds: [media.id],
+        sceneJson: v2Spec,
+      }),
+    })
+    assert.equal(createRes.status, 201)
+    const created = (await createRes.json()) as {
+      id: string
+      sceneJson: { schemaVersion: number; scenes: Array<{ background: { imageUrl?: string } }> }
+    }
+    assert.equal(created.sceneJson.schemaVersion, 2)
+    assert.equal(
+      created.sceneJson.scenes[0].background.imageUrl,
+      `/api/internal/immich/${immichAssetId}/original`
+    )
+
+    // Invalid v2 specs rejected with 422 on POST and PATCH
+    const badTokenPost = await fetch(`${baseUrl}/api/social/posts`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        platform: 'ig',
+        mediaType: 'image',
+        caption: 'Token inválido',
+        sceneJson: {
+          ...v2Spec,
+          scenes: [
+            {
+              ...v2Spec.scenes[0],
+              elements: [
+                {
+                  id: 'bad',
+                  type: 'text',
+                  box: { x: 10, y: 10, w: 80, h: 20 },
+                  props: { text: 'Hola', colorToken: '#ff00ff' },
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    })
+    assert.equal(badTokenPost.status, 422)
+
+    const badBoxPatch = await fetch(`${baseUrl}/api/social/posts/${created.id}`, {
+      method: 'PATCH',
+      headers: {
+        'content-type': 'application/json',
+        'authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        sceneJson: {
+          ...v2Spec,
+          scenes: [
+            {
+              ...v2Spec.scenes[0],
+              elements: [
+                {
+                  id: 'bad-box',
+                  type: 'divider',
+                  box: { x: 120, y: 10, w: 50, h: 2 },
+                  props: { colorToken: 'brand-accent' },
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    })
+    assert.equal(badBoxPatch.status, 422)
+  })
 })

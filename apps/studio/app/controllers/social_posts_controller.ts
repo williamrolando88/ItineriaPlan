@@ -8,11 +8,8 @@ import env from '#start/env'
 import MediaCatalog from '#models/media_catalog'
 import Publication from '#models/publication'
 import SocialTemplate from '#models/social_template'
-import {
-  hasOnlyAllowedImageUrls,
-  mergeContentIntoLayout,
-  type ContentMergeInput,
-} from '#services/scene_merger'
+import { mergeContentIntoLayout, type ContentMergeInput } from '#services/scene_merger'
+import { resolveSceneMediaUrls, validateSceneJson } from '#services/scene_validator'
 import { buildRenderedUrl, renderPublicationAsset } from '#services/renderer_client'
 import {
   DOWNLOADABLE_PUBLICATION_STATUSES,
@@ -88,22 +85,26 @@ export default class SocialPostsController {
       }
     }
 
-    if (payload.sceneJson && !hasOnlyAllowedImageUrls(payload.sceneJson)) {
-      return response.unprocessableEntity({ error: 'sceneJson contains disallowed imageUrl' })
+    let sceneJson: Record<string, unknown>
+    if (payload.sceneJson) {
+      const resolved = resolveSceneMediaUrls(payload.sceneJson, mediaAssetMap)
+      const validation = validateSceneJson(resolved)
+      if (!validation.ok) {
+        return response.unprocessableEntity({ error: validation.error })
+      }
+      sceneJson = validation.value
+    } else {
+      sceneJson = mergeContentIntoLayout(
+        template?.layoutJson ?? { scenes: [] },
+        payload.content as ContentMergeInput | undefined,
+        mediaAssetMap,
+        {
+          templateSlug: template?.slug ?? 'custom',
+          mediaType,
+          aspectRatio,
+        }
+      ) as unknown as Record<string, unknown>
     }
-
-    const sceneJson: Record<string, unknown> = payload.sceneJson
-      ? payload.sceneJson
-      : (mergeContentIntoLayout(
-          template?.layoutJson ?? { scenes: [] },
-          payload.content as ContentMergeInput | undefined,
-          mediaAssetMap,
-          {
-            templateSlug: template?.slug ?? 'custom',
-            mediaType,
-            aspectRatio,
-          }
-        ) as unknown as Record<string, unknown>)
 
     const scheduledFor = payload.scheduledFor ? DateTime.fromISO(payload.scheduledFor) : null
     if (scheduledFor && !scheduledFor.isValid) {
@@ -144,8 +145,11 @@ export default class SocialPostsController {
   async update({ params, request, response }: HttpContext) {
     const payload = await request.validateUsing(updatePostValidator)
 
-    if (payload.sceneJson && !hasOnlyAllowedImageUrls(payload.sceneJson)) {
-      return response.unprocessableEntity({ error: 'sceneJson contains disallowed imageUrl' })
+    if (payload.sceneJson) {
+      const validation = validateSceneJson(payload.sceneJson)
+      if (!validation.ok) {
+        return response.unprocessableEntity({ error: validation.error })
+      }
     }
 
     const parsedScheduledFor =

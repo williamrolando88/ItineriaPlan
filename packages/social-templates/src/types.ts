@@ -1,5 +1,53 @@
 export type MediaType = 'image' | 'video'
 
+export const ALLOWED_ASPECT_RATIOS = ['4:5', '1:1', '9:16'] as const
+export type AspectRatio = (typeof ALLOWED_ASPECT_RATIOS)[number]
+
+/**
+ * Closed palette mapped from @itineriaplan/brand (packages/brand/tokens.css).
+ * SceneJson v2 specs may only reference these token keys (no arbitrary hex colors).
+ */
+export const BRAND_COLOR_TOKENS = {
+  'surface-light': '#f4f1de',
+  'surface-elevated': '#eae6cf',
+  'surface-muted': '#d7d4c3',
+  'surface-dark': '#121714',
+  'surface-dark-elevated': '#161d19',
+  'brand-card': '#fbf9ee',
+  'brand-card-dark': '#19201c',
+  'ink-dark': '#2c2f33',
+  'ink-secondary': '#43474c',
+  'ink-muted': '#656a70',
+  'brand-primary': '#306349',
+  'brand-primary-hover': '#3c7357',
+  'brand-accent': '#58816e',
+  'brand-star': '#d97706',
+  'brand-border': '#e5e1cc',
+  'brand-border-dark': '#242e28',
+  transparent: 'transparent',
+} as const
+
+export type BrandColorToken = keyof typeof BRAND_COLOR_TOKENS
+
+export const ALLOWED_ELEMENT_TYPES = [
+  'text',
+  'badge',
+  'image',
+  'logo',
+  'gradient',
+  'card',
+  'shape',
+  'divider',
+  'list',
+] as const
+export type SocialElementType = (typeof ALLOWED_ELEMENT_TYPES)[number]
+
+export const ANIMATION_PRESETS = ['none', 'fade-in', 'slide-up', 'ken-burns', 'scale-in'] as const
+export type AnimationPreset = (typeof ANIMATION_PRESETS)[number]
+
+export const SCENE_TRANSITIONS = ['cut', 'fade'] as const
+export type SceneTransition = (typeof SCENE_TRANSITIONS)[number]
+
 export interface ElementBox {
   x: number
   y: number
@@ -8,29 +56,47 @@ export interface ElementBox {
   anchor?: 'top-left' | 'center' | 'bottom-left'
 }
 
+export interface ElementAnimation {
+  preset: AnimationPreset
+  enterFrame?: number
+  durationFrames?: number
+}
+
+export interface ElementStyle {
+  zIndex?: number
+  padding?: number
+  borderRadius?: number
+  opacity?: number
+}
+
 export interface SocialElement {
   id: string
-  type: 'text' | 'badge' | 'image' | 'logo' | 'gradient'
+  type: SocialElementType
   box: ElementBox
   props: Record<string, unknown>
+  animation?: ElementAnimation
+  style?: ElementStyle
 }
 
 export interface SocialScene {
   id: string
   durationSec: number
+  transition?: SceneTransition
   background: {
     type: 'media' | 'color'
     mediaId?: string
     imageUrl?: string
     objectPosition?: string
     color?: string
+    colorToken?: BrandColorToken
+    animation?: AnimationPreset
   }
   elements: SocialElement[]
 }
 
 export interface SceneJson {
-  schemaVersion: 1
-  templateSlug: string
+  schemaVersion: 1 | 2
+  templateSlug?: string
   mediaType: MediaType
   aspectRatio: string
   fps: number
@@ -40,6 +106,24 @@ export interface SceneJson {
 export interface CanvasDimensions {
   width: number
   height: number
+}
+
+export function isBrandColorToken(value: unknown): value is BrandColorToken {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(BRAND_COLOR_TOKENS, value)
+}
+
+export function resolveBrandColor(
+  value: unknown,
+  fallback: BrandColorToken,
+  allowLegacyRaw = false
+): string {
+  if (isBrandColorToken(value)) {
+    return BRAND_COLOR_TOKENS[value]
+  }
+  if (allowLegacyRaw && typeof value === 'string' && value.trim().length > 0) {
+    return value
+  }
+  return BRAND_COLOR_TOKENS[fallback]
 }
 
 export function getCanvasDimensions(aspectRatio: string): CanvasDimensions {

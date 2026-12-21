@@ -1,16 +1,35 @@
 export { DEFAULT_TEMPLATES, type TemplateSeed } from './defaults'
 export { SocialComposition, type SocialCompositionProps } from './SocialComposition'
 export {
+  ALLOWED_ASPECT_RATIOS,
+  ALLOWED_ELEMENT_TYPES,
+  ANIMATION_PRESETS,
+  BRAND_COLOR_TOKENS,
+  SCENE_TRANSITIONS,
   getCanvasDimensions,
   getTotalDurationInFrames,
   hasOnlyAllowedImageUrls,
   isAllowedSocialImageUrl,
+  isBrandColorToken,
+  resolveBrandColor,
   resolveBrowserImageUrl,
   resolveRendererImageUrl,
+  type AnimationPreset,
+  type AspectRatio,
+  type BrandColorToken,
   type CanvasDimensions,
+  type ElementAnimation,
   type ElementBox,
+  type ElementStyle,
   type MediaType,
   type SceneJson,
+  type SceneTransition,
   type SocialElement,
+  type SocialElementType,
   type SocialScene,
 } from './types'
+export {
+  SCENE_LIMITS,
+  validateSceneJson,
+  type SceneValidationResult,
+} from './validator'
