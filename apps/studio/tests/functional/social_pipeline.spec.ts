@@ -1,4 +1,5 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
@@ -7,8 +8,10 @@ import server from '@adonisjs/core/services/server'
 import testUtils from '@adonisjs/core/services/test_utils'
 import env from '#start/env'
 import MediaCatalog from '#models/media_catalog'
+import Publication from '#models/publication'
 import SocialTemplate from '#models/social_template'
-import { EMBEDDING_DIMENSIONS } from '#types/social'
+import User from '#models/user'
+import { EMBEDDING_DIMENSIONS, PUBLICATION_STATUS } from '#types/social'
 
 function getBaseUrl() {
   const addr = server.getNodeServer()?.address()
@@ -325,5 +328,263 @@ test.group('Social pipeline API (pgvector RAG, posts, and media serving)', (grou
     } finally {
       rmSync(fakeFilePath, { force: true })
     }
+  })
+
+  test('sync-diff prunes deleted Immich assets, rejects SSRF sceneJson, and authenticates renderer calls', async ({
+    assert,
+  }) => {
+    const baseUrl = getBaseUrl()
+    const apiKey = env.get('SOCIAL_API_KEY')?.release()
+    assert.isString(apiKey)
+
+    const authHeaders = {
+      'authorization': `Bearer ${apiKey}`,
+      'content-type': 'application/json',
+      'accept': 'application/json',
+    }
+
+    const keptAsset = randomUUID()
+    const deletedAsset = randomUUID()
+    const newAsset = randomUUID()
+
+    for (const assetId of [keptAsset, deletedAsset]) {
+      const res = await fetch(`${baseUrl}/api/social/media`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          immichAssetId: assetId,
+          source: 'immich',
+          tags: ['test'],
+          story: 'Foto de prueba',
+          embedding: unitVector(0),
+          aspectRatio: '4:5',
+        }),
+      })
+      assert.equal(res.status, 201)
+    }
+
+    // Partial page (pruneOrphans: false) reports missingIds without deleting existing records
+    const partialDiffRes = await fetch(`${baseUrl}/api/social/media/sync-diff`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ activeImmichAssetIds: [newAsset], pruneOrphans: false }),
+    })
+    assert.equal(partialDiffRes.status, 200)
+    const partialDiffBody = (await partialDiffRes.json()) as {
+      missingIds: string[]
+      deletedCount: number
+    }
+    assert.deepEqual(partialDiffBody.missingIds, [newAsset])
+    assert.equal(partialDiffBody.deletedCount, 0)
+    assert.isNotNull(await MediaCatalog.findBy('immichAssetId', deletedAsset))
+
+    // Full sync (pruneOrphans: true) keeps keptAsset, deletes deletedAsset, and reports newAsset as missing
+    const diffRes = await fetch(`${baseUrl}/api/social/media/sync-diff`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ activeImmichAssetIds: [keptAsset, newAsset] }),
+    })
+    assert.equal(diffRes.status, 200)
+    const diffBody = (await diffRes.json()) as {
+      missingIds: string[]
+      deletedCount: number
+      indexedCount: number
+    }
+    assert.deepEqual(diffBody.missingIds, [newAsset])
+    assert.equal(diffBody.deletedCount, 1)
+    assert.equal(diffBody.indexedCount, 1)
+    assert.isNull(await MediaCatalog.findBy('immichAssetId', deletedAsset))
+
+    // Direct sceneJson with internal/file URL is rejected with 422
+    const ssrfRes = await fetch(`${baseUrl}/api/social/posts`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        platform: 'ig',
+        mediaType: 'image',
+        sceneJson: {
+          schemaVersion: 1,
+          scenes: [
+            { id: 's1', background: { type: 'media', imageUrl: 'http://127.0.0.1:2283/x' } },
+          ],
+        },
+      }),
+    })
+    assert.equal(ssrfRes.status, 422)
+
+    // Stub renderer verifies Bearer SOCIAL_API_KEY and draft posts keep renderedUrl = null
+    let receivedAuth = ''
+    const stubRenderer = createServer((req, res) => {
+      receivedAuth = req.headers.authorization ?? ''
+      let raw = ''
+      req.on('data', (c) => (raw += c))
+      req.on('end', () => {
+        const parsed = JSON.parse(raw) as { outputFilename: string }
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(
+          JSON.stringify({ outputFilename: parsed.outputFilename, bytes: 128, durationMs: 5 })
+        )
+      })
+    })
+    await new Promise<void>((resolve) => stubRenderer.listen(0, '127.0.0.1', resolve))
+    const addr = stubRenderer.address()
+    const prevRendererUrl = process.env.RENDERER_URL
+
+    try {
+      if (!addr || typeof addr === 'string') throw new Error('Stub renderer failed to bind')
+      process.env.RENDERER_URL = `http://127.0.0.1:${addr.port}`
+
+      const draftRes = await fetch(`${baseUrl}/api/social/posts`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          platform: 'ig',
+          mediaType: 'image',
+          caption: 'Borrador renderizado',
+          renderNow: true,
+          sceneJson: {
+            schemaVersion: 1,
+            templateSlug: 'custom',
+            mediaType: 'image',
+            aspectRatio: '4:5',
+            fps: 30,
+            scenes: [
+              {
+                id: 's1',
+                durationSec: 1,
+                background: { type: 'color', color: '#121714' },
+                elements: [],
+              },
+            ],
+          },
+        }),
+      })
+      assert.equal(draftRes.status, 201)
+      const draftBody = (await draftRes.json()) as {
+        id: string
+        status: string
+        renderedMediaPath: string | null
+        renderedUrl: string | null
+      }
+      assert.equal(receivedAuth, `Bearer ${apiKey}`)
+      assert.equal(draftBody.status, PUBLICATION_STATUS.DRAFT)
+      assert.isString(draftBody.renderedMediaPath)
+      assert.isNull(draftBody.renderedUrl)
+
+      // Once marked ready, renderedUrl is exposed
+      const readyRes = await fetch(`${baseUrl}/api/social/posts/${draftBody.id}`, {
+        method: 'PATCH',
+        headers: authHeaders,
+        body: JSON.stringify({ status: PUBLICATION_STATUS.READY }),
+      })
+      assert.equal(readyRes.status, 200)
+      const readyBody = (await readyRes.json()) as { renderedUrl: string | null }
+      assert.include(readyBody.renderedUrl ?? '', `/social-media/${draftBody.renderedMediaPath}`)
+    } finally {
+      if (prevRendererUrl === undefined) delete process.env.RENDERER_URL
+      else process.env.RENDERER_URL = prevRendererUrl
+      await new Promise<void>((resolve) => stubRenderer.close(() => resolve()))
+    }
+  })
+
+  test('Studio /social routes require auth, save edits, reject SSRF sceneJson, and mark published idempotently', async ({
+    assert,
+  }) => {
+    const baseUrl = getBaseUrl()
+
+    await User.create({
+      fullName: 'Operador Social',
+      email: 'social@itineriaplan.test',
+      password: 'secret-password-123',
+    })
+
+    const post = await Publication.create({
+      templateId: null,
+      mediaIds: [],
+      mediaType: 'image',
+      platform: 'ig',
+      caption: 'Inicial',
+      sceneJson: {
+        schemaVersion: 1,
+        templateSlug: 'custom',
+        mediaType: 'image',
+        aspectRatio: '4:5',
+        fps: 30,
+        scenes: [],
+      },
+      renderedMediaPath: null,
+      status: PUBLICATION_STATUS.DRAFT,
+    })
+
+    // Unauthenticated /social redirects to /login
+    const unauth = await fetch(`${baseUrl}/social`, { redirect: 'manual' })
+    assert.equal(unauth.status, 302)
+    assert.equal(unauth.headers.get('location'), '/login')
+
+    // Log in with session + XSRF cookie
+    const cookies = new Map<string, string>()
+    const request = async (method: string, path: string, body?: Record<string, unknown>) => {
+      const headers: Record<string, string> = {}
+      if (cookies.size > 0) {
+        headers.cookie = [...cookies.entries()].map(([k, v]) => `${k}=${v}`).join('; ')
+      }
+      const xsrf = cookies.get('XSRF-TOKEN')
+      if (xsrf && method !== 'GET') headers['x-xsrf-token'] = decodeURIComponent(xsrf)
+      if (body) headers['content-type'] = 'application/json'
+
+      const res = await fetch(`${baseUrl}${path}`, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+        redirect: 'manual',
+      })
+      for (const raw of res.headers.getSetCookie()) {
+        const [pair] = raw.split(';')
+        const eqIdx = pair.indexOf('=')
+        if (eqIdx > 0) cookies.set(pair.slice(0, eqIdx).trim(), pair.slice(eqIdx + 1).trim())
+      }
+      return res
+    }
+
+    const loginPage = await request('GET', '/login')
+    assert.equal(loginPage.status, 200)
+    const loginRes = await request('POST', '/login', {
+      email: 'social@itineriaplan.test',
+      password: 'secret-password-123',
+    })
+    assert.equal(loginRes.status, 302)
+
+    const indexRes = await request('GET', '/social')
+    assert.equal(indexRes.status, 200)
+    const showRes = await request('GET', `/social/${post.id}`)
+    assert.equal(showRes.status, 200)
+
+    // Disallowed imageUrl rejected on PATCH /social/:id
+    const badPatch = await request('PATCH', `/social/${post.id}`, {
+      caption: 'Con SSRF',
+      platform: 'fb',
+      sceneJson: {
+        schemaVersion: 1,
+        scenes: [{ id: 's1', background: { type: 'media', imageUrl: 'file:///etc/passwd' } }],
+      },
+    })
+    assert.equal(badPatch.status, 422)
+
+    // Valid PATCH updates caption & platform
+    const okPatch = await request('PATCH', `/social/${post.id}`, {
+      caption: 'Editado desde Studio',
+      platform: 'fb',
+    })
+    assert.equal(okPatch.status, 302)
+    await post.refresh()
+    assert.equal(post.caption, 'Editado desde Studio')
+    assert.equal(post.platform, 'fb')
+
+    // Mark published sets status + publishedAt
+    const pubRes = await request('POST', `/social/${post.id}/mark-published`, {})
+    assert.equal(pubRes.status, 302)
+    await post.refresh()
+    assert.equal(post.status, PUBLICATION_STATUS.PUBLISHED)
+    assert.isNotNull(post.publishedAt)
   })
 })

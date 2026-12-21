@@ -3,15 +3,29 @@
   "nodes": [
     {
       "parameters": {
+        "httpMethod": "POST",
+        "path": "social-digest",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "trigger-webhook",
+      "name": "Webhook Sync Immich",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 220]
+    },
+    {
+      "parameters": {
         "rule": {
-          "interval": [{ "field": "minutes", "minutesInterval": 15 }]
+          "interval": [{ "field": "days", "daysInterval": 1, "triggerAtHour": 3 }]
         }
       },
-      "id": "trigger-schedule",
-      "name": "Every 15 Minutes",
+      "id": "trigger-daily",
+      "name": "Daily Backup (03:00)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 300]
+      "position": [220, 400]
     },
     {
       "parameters": {
@@ -25,25 +39,57 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={ \"type\": \"IMAGE\", \"size\": 20, \"order\": \"desc\" }",
+        "jsonBody": "={ \"type\": \"IMAGE\", \"size\": 1000, \"order\": \"desc\", \"isArchived\": false }",
         "options": {}
       },
       "id": "immich-list",
-      "name": "Immich List Recent Photos",
+      "name": "Immich List Active Photos",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [460, 300]
     },
     {
       "parameters": {
-        "fieldToSplitOut": "assets.items",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const resp = $input.first()?.json?.assets || {};\nconst assets = resp.items || [];\nconst activeImmichAssetIds = assets.map((a) => a.id).filter(Boolean);\nconst pruneOrphans = !resp.nextPage;\nreturn [{ json: { activeImmichAssetIds, pruneOrphans, assets } }];"
+      },
+      "id": "collect-ids",
+      "name": "Collect Active Asset IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.STUDIO_URL || 'http://itineriaplan-studio:3333') + '/api/social/media/sync-diff' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "={{ 'Bearer ' + $env.SOCIAL_API_KEY }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ activeImmichAssetIds: $json.activeImmichAssetIds, pruneOrphans: $json.pruneOrphans }) }}",
         "options": {}
       },
-      "id": "split-assets",
-      "name": "Split Assets",
-      "type": "n8n-nodes-base.splitOut",
-      "typeVersion": 1,
-      "position": [680, 300]
+      "id": "studio-sync-diff",
+      "name": "Studio Sync Diff (Prune + Missing)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const missingSet = new Set($input.first()?.json?.missingIds || []);\nconst assets = $('Collect Active Asset IDs').first()?.json?.assets || [];\nreturn assets.filter((a) => missingSet.has(a.id)).map((a) => ({ json: a }));"
+      },
+      "id": "filter-missing",
+      "name": "Keep Only Unindexed Assets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, 300]
     },
     {
       "parameters": {
@@ -67,7 +113,7 @@
       "name": "Fetch Immich Thumbnail",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 300]
+      "position": [1340, 300]
     },
     {
       "parameters": {
@@ -78,7 +124,7 @@
       "name": "Prepare Vision Payload",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1120, 300]
+      "position": [1560, 300]
     },
     {
       "parameters": {
@@ -99,7 +145,7 @@
       "name": "Vision Tag & Story (DeepSeek)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1340, 300]
+      "position": [1780, 300]
     },
     {
       "parameters": {
@@ -110,7 +156,7 @@
       "name": "Parse Vision Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1560, 300]
+      "position": [2000, 300]
     },
     {
       "parameters": {
@@ -124,14 +170,14 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: 'gemini-embedding-2', input: $json.embedInput, dimensions: 1536 }) }}",
+        "jsonBody": "={{ JSON.stringify({ model: $env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-2', input: $json.embedInput, dimensions: 1536 }) }}",
         "options": {}
       },
       "id": "gemini-embed",
-      "name": "Embed (gemini-embedding-2 1536)",
+      "name": "Embed (Gemini 1536)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1780, 300]
+      "position": [2220, 300]
     },
     {
       "parameters": {
@@ -152,18 +198,21 @@
       "name": "Studio Upsert Media",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2000, 300]
+      "position": [2440, 300]
     }
   ],
   "connections": {
-    "Every 15 Minutes": { "main": [[{ "node": "Immich List Recent Photos", "type": "main", "index": 0 }]] },
-    "Immich List Recent Photos": { "main": [[{ "node": "Split Assets", "type": "main", "index": 0 }]] },
-    "Split Assets": { "main": [[{ "node": "Fetch Immich Thumbnail", "type": "main", "index": 0 }]] },
+    "Webhook Sync Immich": { "main": [[{ "node": "Immich List Active Photos", "type": "main", "index": 0 }]] },
+    "Daily Backup (03:00)": { "main": [[{ "node": "Immich List Active Photos", "type": "main", "index": 0 }]] },
+    "Immich List Active Photos": { "main": [[{ "node": "Collect Active Asset IDs", "type": "main", "index": 0 }]] },
+    "Collect Active Asset IDs": { "main": [[{ "node": "Studio Sync Diff (Prune + Missing)", "type": "main", "index": 0 }]] },
+    "Studio Sync Diff (Prune + Missing)": { "main": [[{ "node": "Keep Only Unindexed Assets", "type": "main", "index": 0 }]] },
+    "Keep Only Unindexed Assets": { "main": [[{ "node": "Fetch Immich Thumbnail", "type": "main", "index": 0 }]] },
     "Fetch Immich Thumbnail": { "main": [[{ "node": "Prepare Vision Payload", "type": "main", "index": 0 }]] },
     "Prepare Vision Payload": { "main": [[{ "node": "Vision Tag & Story (DeepSeek)", "type": "main", "index": 0 }]] },
     "Vision Tag & Story (DeepSeek)": { "main": [[{ "node": "Parse Vision Output", "type": "main", "index": 0 }]] },
-    "Parse Vision Output": { "main": [[{ "node": "Embed (gemini-embedding-2 1536)", "type": "main", "index": 0 }]] },
-    "Embed (gemini-embedding-2 1536)": { "main": [[{ "node": "Studio Upsert Media", "type": "main", "index": 0 }]] }
+    "Parse Vision Output": { "main": [[{ "node": "Embed (Gemini 1536)", "type": "main", "index": 0 }]] },
+    "Embed (Gemini 1536)": { "main": [[{ "node": "Studio Upsert Media", "type": "main", "index": 0 }]] }
   },
   "settings": {
     "executionOrder": "v1"

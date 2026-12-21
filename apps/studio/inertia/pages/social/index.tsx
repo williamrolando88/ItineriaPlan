@@ -1,13 +1,37 @@
+import { useState } from 'react'
 import { router } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import { toast } from 'sonner'
-import { CheckCircle2, Copy, Download, Film, Image as ImageIcon, Pencil } from 'lucide-react'
+import {
+  CheckCircle2,
+  Copy,
+  Download,
+  Film,
+  Image as ImageIcon,
+  Pencil,
+  RefreshCw,
+} from 'lucide-react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
+import { getCopy } from '~/i18n'
 import type { InertiaProps } from '~/types'
+
+export const PUBLICATION_STATUS = {
+  DRAFT: 'draft',
+  READY: 'ready',
+  PUBLISHED: 'published',
+} as const
+
+export type PublicationStatusKey = (typeof PUBLICATION_STATUS)[keyof typeof PUBLICATION_STATUS]
+
+export const PUBLICATION_STATUS_LIST: readonly PublicationStatusKey[] = [
+  PUBLICATION_STATUS.DRAFT,
+  PUBLICATION_STATUS.READY,
+  PUBLICATION_STATUS.PUBLISHED,
+]
 
 export type StudioSocialPost = {
   id: string
@@ -18,20 +42,12 @@ export type StudioSocialPost = {
   sceneJson: Record<string, any>
   renderedMediaPath: string | null
   renderedUrl: string | null
-  status: 'draft' | 'ready' | 'published'
+  status: PublicationStatusKey
   scheduledFor: string | null
   externalPostId: string | null
   publishedAt: string | null
   createdAt: string | null
 }
-
-type StatusKey = 'draft' | 'ready' | 'published'
-
-const STATUS_TABS: Array<{ key: StatusKey; label: string }> = [
-  { key: 'draft', label: 'Borradores' },
-  { key: 'ready', label: 'Listos' },
-  { key: 'published', label: 'Publicados' },
-]
 
 function formatShortDate(iso: string | null): string {
   if (!iso) return '—'
@@ -46,25 +62,22 @@ function formatShortDate(iso: string | null): string {
   })
 }
 
-async function copyCaption(caption: string) {
-  try {
-    await navigator.clipboard.writeText(caption)
-    toast.success('Copy copiado al portapapeles.')
-  } catch {
-    toast.error('No se pudo copiar al portapapeles.')
-  }
-}
-
 export default function SocialIndex({
   activeStatus,
   counts,
   posts,
+  canSyncImmich,
 }: InertiaProps<{
-  activeStatus: StatusKey
-  counts: Record<StatusKey, number>
+  activeStatus: PublicationStatusKey
+  counts: Record<PublicationStatusKey, number>
   posts: StudioSocialPost[]
+  canSyncImmich: boolean
 }>) {
-  function switchTab(status: StatusKey) {
+  const copy = getCopy()
+  const t = copy.social
+  const [syncing, setSyncing] = useState(false)
+
+  function switchTab(status: PublicationStatusKey) {
     router.get('/social', { status }, { preserveState: true, replace: true })
   }
 
@@ -72,35 +85,64 @@ export default function SocialIndex({
     router.post(`/social/${postId}/mark-published`, {}, { preserveScroll: true })
   }
 
+  function syncImmich() {
+    setSyncing(true)
+    router.post(
+      '/social/sync-immich',
+      {},
+      { preserveScroll: true, onFinish: () => setSyncing(false) }
+    )
+  }
+
+  async function copyCaption(caption: string) {
+    try {
+      await navigator.clipboard.writeText(caption)
+      toast.success(t.captionCopied)
+    } catch {
+      toast.error(t.captionCopyError)
+    }
+  }
+
   return (
-    <Page
-      title="Publicaciones Sociales"
-      description="Revisa borradores generados por n8n, ajusta plantillas y descarga piezas listas para Facebook Business Suite."
-    >
-      <div className="mb-6 flex flex-wrap gap-2 border-b border-border pb-3">
-        {STATUS_TABS.map((tab) => {
-          const active = activeStatus === tab.key
-          return (
-            <Button
-              key={tab.key}
-              type="button"
-              variant={active ? 'default' : 'secondary'}
-              size="sm"
-              onClick={() => switchTab(tab.key)}
-            >
-              {tab.label}
-              <Badge variant="default" className="ml-2 bg-background/60">
-                {counts[tab.key] ?? 0}
-              </Badge>
-            </Button>
-          )
-        })}
+    <Page title={t.indexTitle} description={t.indexDescription}>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+        <div className="flex flex-wrap gap-2">
+          {PUBLICATION_STATUS_LIST.map((statusKey) => {
+            const active = activeStatus === statusKey
+            return (
+              <Button
+                key={statusKey}
+                type="button"
+                variant={active ? 'default' : 'secondary'}
+                size="sm"
+                onClick={() => switchTab(statusKey)}
+              >
+                {t.tabs[statusKey] ?? statusKey}
+                <Badge variant="default" className="ml-2 bg-background/60">
+                  {counts[statusKey] ?? 0}
+                </Badge>
+              </Button>
+            )
+          })}
+        </div>
+
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={!canSyncImmich || syncing}
+          title={canSyncImmich ? undefined : t.syncImmichNotConfigured}
+          onClick={syncImmich}
+        >
+          <RefreshCw className={`size-3.5 ${syncing ? 'animate-spin' : ''}`} aria-hidden="true" />
+          {syncing ? t.syncingImmich : t.syncImmich}
+        </Button>
       </div>
 
       {posts.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-sm text-muted-foreground">
-            No hay publicaciones en esta pestaña todavía.
+            {t.emptyTab}
           </CardContent>
         </Card>
       ) : (
@@ -112,16 +154,14 @@ export default function SocialIndex({
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Badge variant="brand">
-                        {post.platform === 'ig' ? 'Instagram' : 'Facebook'}
-                      </Badge>
+                      <Badge variant="brand">{t.platforms[post.platform] ?? post.platform}</Badge>
                       <Badge variant="default" className="gap-1">
                         {isVideo ? (
                           <Film className="size-3" aria-hidden="true" />
                         ) : (
                           <ImageIcon className="size-3" aria-hidden="true" />
                         )}
-                        {isVideo ? 'Reel MP4' : 'Post PNG'}
+                        {t.mediaTypes[post.mediaType] ?? post.mediaType}
                       </Badge>
                     </div>
                     <span className="text-xs text-muted-foreground">
@@ -129,7 +169,7 @@ export default function SocialIndex({
                     </span>
                   </div>
                   <CardTitle className="mt-2 line-clamp-3 text-sm font-normal leading-relaxed text-foreground">
-                    {post.caption || '(Sin copy aún)'}
+                    {post.caption || t.noCaption}
                   </CardTitle>
                 </CardHeader>
 
@@ -137,7 +177,7 @@ export default function SocialIndex({
                   <Button asChild size="sm" variant="outline">
                     <Link route="social.show" routeParams={{ id: post.id }}>
                       <Pencil className="size-3.5" aria-hidden="true" />
-                      {post.status === 'published' ? 'Ver' : 'Editar'}
+                      {post.status === PUBLICATION_STATUS.PUBLISHED ? copy.common.view : t.edit}
                     </Link>
                   </Button>
 
@@ -145,7 +185,7 @@ export default function SocialIndex({
                     <Button asChild size="sm" variant="secondary">
                       <a href={post.renderedUrl} download>
                         <Download className="size-3.5" aria-hidden="true" />
-                        {isVideo ? 'Descargar MP4' : 'Descargar PNG'}
+                        {isVideo ? t.downloadMp4 : t.downloadPng}
                       </a>
                     </Button>
                   ) : null}
@@ -158,14 +198,14 @@ export default function SocialIndex({
                       onClick={() => void copyCaption(post.caption)}
                     >
                       <Copy className="size-3.5" aria-hidden="true" />
-                      Copiar copy
+                      {t.copyCaption}
                     </Button>
                   ) : null}
 
-                  {post.status === 'ready' ? (
+                  {post.status === PUBLICATION_STATUS.READY ? (
                     <Button type="button" size="sm" onClick={() => markPublished(post.id)}>
                       <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                      Marcar como publicado
+                      {t.markPublished}
                     </Button>
                   ) : null}
                 </CardContent>

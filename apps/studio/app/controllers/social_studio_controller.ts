@@ -3,14 +3,15 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import env from '#start/env'
 import Publication from '#models/publication'
-import { renderPublicationAsset } from '#services/renderer_client'
-import { PUBLICATION_STATUSES, SOCIAL_PLATFORMS, type PublicationStatus } from '#types/social'
-
-function buildRenderedUrl(filename: string | null): string | null {
-  if (!filename) return null
-  const baseUrl = env.get('APP_URL').replace(/\/+$/, '')
-  return `${baseUrl}/social-media/${filename}`
-}
+import { buildRenderedUrl, renderPublicationAsset } from '#services/renderer_client'
+import { hasOnlyAllowedImageUrls } from '#services/scene_merger'
+import {
+  PUBLICATION_STATUS,
+  PUBLICATION_STATUSES,
+  SOCIAL_PLATFORMS,
+  type PublicationStatus,
+  type SocialPlatform,
+} from '#types/social'
 
 function serializeStudioPost(post: Publication) {
   return {
@@ -21,7 +22,7 @@ function serializeStudioPost(post: Publication) {
     caption: post.caption,
     sceneJson: post.sceneJson,
     renderedMediaPath: post.renderedMediaPath,
-    renderedUrl: buildRenderedUrl(post.renderedMediaPath),
+    renderedUrl: buildRenderedUrl(post.renderedMediaPath, post.status),
     status: post.status,
     scheduledFor: post.scheduledFor?.toISO() ?? null,
     externalPostId: post.externalPostId,
@@ -30,14 +31,36 @@ function serializeStudioPost(post: Publication) {
   }
 }
 
+function applyDraftChanges(post: Publication, request: HttpContext['request']): boolean {
+  const caption = request.input('caption')
+  const platform = request.input('platform')
+  const sceneJson = request.input('sceneJson')
+
+  if (sceneJson && typeof sceneJson === 'object' && !Array.isArray(sceneJson)) {
+    if (!hasOnlyAllowedImageUrls(sceneJson as Record<string, unknown>)) {
+      return false
+    }
+    post.sceneJson = sceneJson as Record<string, unknown>
+  }
+
+  if (typeof caption === 'string') {
+    post.caption = caption
+  }
+  if (typeof platform === 'string' && SOCIAL_PLATFORMS.includes(platform as SocialPlatform)) {
+    post.platform = platform as SocialPlatform
+  }
+
+  return true
+}
+
 export default class SocialStudioController {
   async index({ request, inertia }: HttpContext) {
-    const rawStatus = String(request.qs().status ?? 'draft')
+    const rawStatus = String(request.qs().status ?? PUBLICATION_STATUS.DRAFT)
     const activeStatus: PublicationStatus = PUBLICATION_STATUSES.includes(
       rawStatus as PublicationStatus
     )
       ? (rawStatus as PublicationStatus)
-      : 'draft'
+      : PUBLICATION_STATUS.DRAFT
 
     const [posts, countRows] = await Promise.all([
       Publication.query().where('status', activeStatus).orderBy('created_at', 'desc').limit(50),
@@ -45,9 +68,9 @@ export default class SocialStudioController {
     ])
 
     const counts: Record<PublicationStatus, number> = {
-      draft: 0,
-      ready: 0,
-      published: 0,
+      [PUBLICATION_STATUS.DRAFT]: 0,
+      [PUBLICATION_STATUS.READY]: 0,
+      [PUBLICATION_STATUS.PUBLISHED]: 0,
     }
     for (const row of countRows) {
       const s = row.status as PublicationStatus
@@ -60,7 +83,40 @@ export default class SocialStudioController {
       activeStatus,
       counts,
       posts: posts.map(serializeStudioPost),
+      canSyncImmich: Boolean(env.get('N8N_SOCIAL_DIGEST_WEBHOOK_URL')),
     })
+  }
+
+  async syncImmich({ response, session }: HttpContext) {
+    const webhookUrl = env.get('N8N_SOCIAL_DIGEST_WEBHOOK_URL')
+    if (!webhookUrl) {
+      session.flash('error', 'Webhook de sincronización Immich no configurado.')
+      return response.redirect().back()
+    }
+
+    const headers: Record<string, string> = { 'content-type': 'application/json' }
+    const apiKey = env.get('SOCIAL_API_KEY')?.release()
+    if (apiKey) {
+      headers.authorization = `Bearer ${apiKey}`
+    }
+
+    try {
+      const res = await fetch(webhookUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ trigger: 'studio' }),
+        signal: AbortSignal.timeout(15_000),
+      })
+      if (!res.ok) {
+        session.flash('error', `Error al disparar sincronización Immich (${res.status}).`)
+      } else {
+        session.flash('success', 'Sincronización de Immich iniciada en n8n.')
+      }
+    } catch {
+      session.flash('error', 'No se pudo conectar con n8n para sincronizar Immich.')
+    }
+
+    return response.redirect().back()
   }
 
   async show({ params, inertia, response }: HttpContext) {
@@ -80,18 +136,8 @@ export default class SocialStudioController {
       return response.notFound({ error: 'Publicación no encontrada' })
     }
 
-    const caption = request.input('caption')
-    const platform = request.input('platform')
-    const sceneJson = request.input('sceneJson')
-
-    if (typeof caption === 'string') {
-      post.caption = caption
-    }
-    if (typeof platform === 'string' && SOCIAL_PLATFORMS.includes(platform as 'ig' | 'fb')) {
-      post.platform = platform as 'ig' | 'fb'
-    }
-    if (sceneJson && typeof sceneJson === 'object' && !Array.isArray(sceneJson)) {
-      post.sceneJson = sceneJson as Record<string, unknown>
+    if (!applyDraftChanges(post, request)) {
+      return response.unprocessableEntity({ error: 'sceneJson contains disallowed imageUrl' })
     }
 
     await post.save()
@@ -105,18 +151,8 @@ export default class SocialStudioController {
       return response.notFound({ error: 'Publicación no encontrada' })
     }
 
-    const caption = request.input('caption')
-    const platform = request.input('platform')
-    const sceneJson = request.input('sceneJson')
-
-    if (typeof caption === 'string') {
-      post.caption = caption
-    }
-    if (typeof platform === 'string' && SOCIAL_PLATFORMS.includes(platform as 'ig' | 'fb')) {
-      post.platform = platform as 'ig' | 'fb'
-    }
-    if (sceneJson && typeof sceneJson === 'object' && !Array.isArray(sceneJson)) {
-      post.sceneJson = sceneJson as Record<string, unknown>
+    if (!applyDraftChanges(post, request)) {
+      return response.unprocessableEntity({ error: 'sceneJson contains disallowed imageUrl' })
     }
 
     await post.save()
@@ -127,7 +163,7 @@ export default class SocialStudioController {
         sceneJson: post.sceneJson,
       })
       post.renderedMediaPath = rendered.outputFilename
-      post.status = 'ready'
+      post.status = PUBLICATION_STATUS.READY
       await post.save()
       session.flash('success', 'Render completado y aprobado para publicación.')
     } catch (err) {
@@ -148,11 +184,11 @@ export default class SocialStudioController {
         return null
       }
 
-      const firstPublish = post.status !== 'published' && post.publishedAt === null
+      const firstPublish = post.status !== PUBLICATION_STATUS.PUBLISHED && post.publishedAt === null
       const publishedAt = firstPublish ? DateTime.utc() : (post.publishedAt ?? DateTime.utc())
 
       post.useTransaction(trx)
-      post.status = 'published'
+      post.status = PUBLICATION_STATUS.PUBLISHED
       post.publishedAt = publishedAt
       await post.save()
 

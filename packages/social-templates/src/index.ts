@@ -3,6 +3,8 @@ export { SocialComposition, type SocialCompositionProps } from './SocialComposit
 export {
   getCanvasDimensions,
   getTotalDurationInFrames,
+  hasOnlyAllowedImageUrls,
+  isAllowedSocialImageUrl,
   resolveBrowserImageUrl,
   resolveRendererImageUrl,
   type CanvasDimensions,

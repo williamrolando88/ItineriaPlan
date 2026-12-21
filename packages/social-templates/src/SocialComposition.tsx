@@ -1,6 +1,12 @@
 import type { CSSProperties } from 'react'
 import { AbsoluteFill, Img, Series, interpolate, useCurrentFrame, useVideoConfig } from 'remotion'
-import type { SceneJson, SocialElement, SocialScene } from './types'
+import {
+  resolveBrowserImageUrl,
+  resolveRendererImageUrl,
+  type SceneJson,
+  type SocialElement,
+  type SocialScene,
+} from './types'
 
 export interface SocialCompositionProps {
   sceneJson: SceneJson
@@ -28,18 +34,10 @@ const FONT_SIZES: Record<string, number> = {
   xl: 68,
 }
 
-const INTERNAL_IMMICH_RE =
-  /^\/api\/internal\/immich\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/(original|thumbnail)$/i
-
 function resolveAssetUrl(url: string, rendererLocalOrigin?: string): string {
-  const match = INTERNAL_IMMICH_RE.exec(url)
-  if (!match) {
-    return url
-  }
-  if (rendererLocalOrigin) {
-    return `${rendererLocalOrigin}/_proxy/immich/${match[1]}/${match[2]}`
-  }
-  return `/social/immich/${match[1]}/preview`
+  return rendererLocalOrigin
+    ? resolveRendererImageUrl(url, rendererLocalOrigin)
+    : resolveBrowserImageUrl(url)
 }
 
 function boxStyle(element: SocialElement): CSSProperties {

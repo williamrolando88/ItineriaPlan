@@ -42,4 +42,5 @@ export default await Env.create(new URL('../', import.meta.url), {
   IMMICH_URL: Env.schema.string.optional(),
   IMMICH_API_KEY: Env.schema.secret.optional(),
   RENDERER_URL: Env.schema.string.optional(),
+  N8N_SOCIAL_DIGEST_WEBHOOK_URL: Env.schema.string.optional(),
 })

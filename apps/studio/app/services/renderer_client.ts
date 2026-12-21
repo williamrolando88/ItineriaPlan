@@ -1,11 +1,25 @@
 import { randomUUID } from 'node:crypto'
 import env from '#start/env'
-import { RENDERED_FILENAME_REGEX, type MediaType } from '#types/social'
+import {
+  RENDERED_FILENAME_REGEX,
+  isDownloadableStatus,
+  type MediaType,
+  type PublicationStatus,
+} from '#types/social'
 
 export interface RenderResult {
   outputFilename: string
   bytes: number
   durationMs: number
+}
+
+export function buildRenderedUrl(
+  filename: string | null,
+  status: PublicationStatus
+): string | null {
+  if (!filename || !isDownloadableStatus(status)) return null
+  const baseUrl = env.get('APP_URL').replace(/\/+$/, '')
+  return `${baseUrl}/social-media/${filename}`
 }
 
 export async function renderPublicationAsset(input: {
@@ -21,9 +35,15 @@ export async function renderPublicationAsset(input: {
   const endpoint = isVideo ? '/render' : '/still'
   const outputFilename = `${randomUUID()}.${isVideo ? 'mp4' : 'png'}`
 
+  const headers: Record<string, string> = { 'content-type': 'application/json' }
+  const socialApiKey = env.get('SOCIAL_API_KEY')?.release()
+  if (socialApiKey) {
+    headers.authorization = `Bearer ${socialApiKey}`
+  }
+
   const res = await fetch(`${rendererUrl}${endpoint}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers,
     body: JSON.stringify({
       outputFilename,
       sceneJson: input.sceneJson,

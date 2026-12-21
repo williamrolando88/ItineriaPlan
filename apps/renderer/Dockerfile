@@ -1,6 +1,6 @@
 FROM oven/bun:1 AS bun-bin
 
-FROM node:22-bookworm-slim AS runner
+FROM node:26-bookworm-slim AS runner
 COPY --from=bun-bin /usr/local/bin/bun /usr/local/bin/bun
 
 RUN apt-get update && apt-get install -y --no-install-recommends \

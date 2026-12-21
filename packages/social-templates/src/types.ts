@@ -69,6 +69,52 @@ export function getTotalDurationInFrames(sceneJson: SceneJson): number {
 const INTERNAL_IMMICH_RE =
   /^\/api\/internal\/immich\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/(original|thumbnail)$/i
 
+const PRIVATE_HOST_RE =
+  /^(localhost|0\.|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?$)/i
+
+/**
+ * Allows only internal Immich proxy paths or public HTTPS URLs (blocks SSRF/file://).
+ */
+export function isAllowedSocialImageUrl(url: string): boolean {
+  if (INTERNAL_IMMICH_RE.test(url)) {
+    return true
+  }
+  try {
+    const parsed = new URL(url)
+    return (
+      parsed.protocol === 'https:' &&
+      parsed.hostname.includes('.') &&
+      !PRIVATE_HOST_RE.test(parsed.hostname)
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Verifies every imageUrl referenced inside a SceneJson passes isAllowedSocialImageUrl.
+ */
+export function hasOnlyAllowedImageUrls(sceneJson: { scenes?: unknown }): boolean {
+  if (!Array.isArray(sceneJson.scenes)) return true
+  for (const scene of sceneJson.scenes) {
+    if (!scene || typeof scene !== 'object') continue
+    const bg = (scene as { background?: { imageUrl?: unknown } }).background
+    if (typeof bg?.imageUrl === 'string' && bg.imageUrl.length > 0) {
+      if (!isAllowedSocialImageUrl(bg.imageUrl)) return false
+    }
+    const elements = (scene as { elements?: unknown }).elements
+    if (!Array.isArray(elements)) continue
+    for (const el of elements) {
+      if (!el || typeof el !== 'object') continue
+      const props = (el as { props?: { imageUrl?: unknown } }).props
+      if (typeof props?.imageUrl === 'string' && props.imageUrl.length > 0) {
+        if (!isAllowedSocialImageUrl(props.imageUrl)) return false
+      }
+    }
+  }
+  return true
+}
+
 /**
  * Rewrites internal Immich proxy paths to the browser-authenticated preview route.
  */

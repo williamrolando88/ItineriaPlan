@@ -32,6 +32,13 @@ export const searchMediaValidator = vine.create(
   })
 )
 
+export const syncDiffMediaValidator = vine.create(
+  vine.object({
+    activeImmichAssetIds: vine.array(vine.string().uuid()).maxLength(10_000),
+    pruneOrphans: vine.boolean().optional(),
+  })
+)
+
 export const createPostValidator = vine.create(
   vine.object({
     templateSlug: vine.string().trim().maxLength(100).optional(),

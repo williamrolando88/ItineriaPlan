@@ -44,6 +44,9 @@ router
     router.delete('/captures/:id', [controllers.Captures, 'destroy']).as('captures.destroy')
 
     router.get('/social', [controllers.SocialStudio, 'index']).as('social.index')
+    router
+      .post('/social/sync-immich', [controllers.SocialStudio, 'syncImmich'])
+      .as('social.syncImmich')
     router.get('/social/:id', [controllers.SocialStudio, 'show']).as('social.show')
     router.patch('/social/:id', [controllers.SocialStudio, 'update']).as('social.update')
     router
@@ -70,6 +73,9 @@ router
   .group(() => {
     router.post('/media', [controllers.SocialMedia, 'upsert']).as('social.media.upsert')
     router.post('/media/search', [controllers.SocialMedia, 'search']).as('social.media.search')
+    router
+      .post('/media/sync-diff', [controllers.SocialMedia, 'syncDiff'])
+      .as('social.media.syncDiff')
     router.get('/posts', [controllers.SocialPosts, 'index']).as('social.posts.index')
     router.post('/posts', [controllers.SocialPosts, 'store']).as('social.posts.store')
     router

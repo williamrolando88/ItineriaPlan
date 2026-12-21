@@ -1,12 +1,14 @@
 import http from 'node:http'
 import path from 'node:path'
 import fs from 'node:fs/promises'
+import { timingSafeEqual } from 'node:crypto'
 import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import type { ReadableStream as WebReadableStream } from 'node:stream/web'
 import { fileURLToPath } from 'node:url'
 import { bundle } from '@remotion/bundler'
 import { renderMedia, renderStill, selectComposition } from '@remotion/renderer'
-import type { SceneJson } from '@itineriaplan/social-templates'
+import { hasOnlyAllowedImageUrls, type SceneJson } from '@itineriaplan/social-templates'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PORT = Number(process.env.PORT ?? 4000)
@@ -97,6 +99,31 @@ function isLoopback(remoteAddress: string | undefined): boolean {
   )
 }
 
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a)
+  const bufB = Buffer.from(b)
+  if (bufA.length !== bufB.length) return false
+  return timingSafeEqual(bufA, bufB)
+}
+
+function isAuthorized(req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  if (!SOCIAL_API_KEY) {
+    sendJson(res, 503, { error: 'SOCIAL_API_KEY is not configured' })
+    return false
+  }
+  const authHeader = req.headers.authorization ?? ''
+  if (!authHeader.startsWith('Bearer ')) {
+    sendJson(res, 401, { error: 'Unauthorized' })
+    return false
+  }
+  const token = authHeader.slice('Bearer '.length).trim()
+  if (!safeEqual(token, SOCIAL_API_KEY)) {
+    sendJson(res, 401, { error: 'Unauthorized' })
+    return false
+  }
+  return true
+}
+
 async function handleImmichProxy(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -111,18 +138,27 @@ async function handleImmichProxy(
   if (SOCIAL_API_KEY) {
     headers.authorization = `Bearer ${SOCIAL_API_KEY}`
   }
-  const upstream = await fetch(
-    `${STUDIO_INTERNAL_URL}/api/internal/immich/${assetId}/${variant}`,
-    { headers, signal: AbortSignal.timeout(15_000) }
-  )
-  if (!upstream.ok || !upstream.body) {
-    sendJson(res, upstream.ok ? 502 : upstream.status, { error: 'Upstream Immich proxy failed' })
-    return
+  try {
+    const upstream = await fetch(
+      `${STUDIO_INTERNAL_URL}/api/internal/immich/${assetId}/${variant}`,
+      { headers, signal: AbortSignal.timeout(15_000) }
+    )
+    if (!upstream.ok || !upstream.body) {
+      sendJson(res, upstream.ok ? 502 : upstream.status, { error: 'Upstream Immich proxy failed' })
+      return
+    }
+    res.writeHead(200, {
+      'content-type': upstream.headers.get('content-type') ?? 'application/octet-stream',
+    })
+    await pipeline(Readable.fromWeb(upstream.body as WebReadableStream), res)
+  } catch (err) {
+    console.error('[renderer] immich proxy failed:', err)
+    if (!res.headersSent) {
+      sendJson(res, 502, { error: 'Upstream Immich proxy error' })
+    } else if (!res.destroyed) {
+      res.destroy()
+    }
   }
-  res.writeHead(200, {
-    'content-type': upstream.headers.get('content-type') ?? 'application/octet-stream',
-  })
-  Readable.fromWeb(upstream.body as WebReadableStream).pipe(res)
 }
 
 async function handleRenderRequest(
@@ -130,6 +166,10 @@ async function handleRenderRequest(
   res: http.ServerResponse,
   mode: 'still' | 'video'
 ): Promise<void> {
+  if (!isAuthorized(req, res)) {
+    return
+  }
+
   let body: { outputFilename?: unknown; sceneJson?: unknown }
   try {
     body = (await readJsonBody(req)) as { outputFilename?: unknown; sceneJson?: unknown }
@@ -154,6 +194,11 @@ async function handleRenderRequest(
     sceneJson.scenes.length === 0
   ) {
     sendJson(res, 422, { error: 'Invalid sceneJson (expected schemaVersion: 1 with scenes)' })
+    return
+  }
+
+  if (!hasOnlyAllowedImageUrls(sceneJson)) {
+    sendJson(res, 422, { error: 'sceneJson contains disallowed imageUrl' })
     return
   }
 
