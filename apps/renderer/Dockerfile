@@ -37,7 +37,7 @@ COPY apps/renderer ./apps/renderer
 
 WORKDIR /repo/apps/renderer
 
-RUN npx remotion browser ensure && \
+RUN node -e "import('@remotion/renderer').then((m) => m.ensureBrowser())" && \
     npm run bundle && \
     chown -R node:node /repo
 
