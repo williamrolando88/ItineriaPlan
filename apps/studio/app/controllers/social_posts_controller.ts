@@ -4,15 +4,13 @@ import { DateTime } from 'luxon'
 import app from '@adonisjs/core/services/app'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import env from '#start/env'
 import MediaCatalog from '#models/media_catalog'
 import Publication from '#models/publication'
 import SocialTemplate from '#models/social_template'
-import {
-  hasOnlyAllowedImageUrls,
-  mergeContentIntoLayout,
-  type ContentMergeInput,
-} from '#services/scene_merger'
+import { mergeContentIntoLayout, type ContentMergeInput } from '#services/scene_merger'
+import { resolveSceneMediaUrls, validateSceneJson } from '@itineriaplan/social-templates/validator'
 import { buildRenderedUrl, renderPublicationAsset } from '#services/renderer_client'
 import {
   DOWNLOADABLE_PUBLICATION_STATUSES,
@@ -47,6 +45,24 @@ function serializePost(post: Publication) {
   }
 }
 
+async function loadMediaAssetMap(
+  mediaIds: string[],
+  client?: TransactionClientContract
+): Promise<Map<string, string>> {
+  const mediaAssetMap = new Map<string, string>()
+  if (mediaIds.length === 0) {
+    return mediaAssetMap
+  }
+  const query = MediaCatalog.query(client ? { client } : undefined).whereIn('id', mediaIds)
+  const mediaRows = await query
+  for (const row of mediaRows) {
+    if (row.immichAssetId) {
+      mediaAssetMap.set(row.id, row.immichAssetId)
+    }
+  }
+  return mediaAssetMap
+}
+
 export default class SocialPostsController {
   async index({ request, response }: HttpContext) {
     const statusParam = request.qs().status as string | undefined
@@ -78,32 +94,28 @@ export default class SocialPostsController {
     const aspectRatio = template?.aspectRatio ?? (mediaType === 'video' ? '9:16' : '4:5')
     const mediaIds = payload.mediaIds ?? []
 
-    const mediaAssetMap = new Map<string, string>()
-    if (mediaIds.length > 0) {
-      const mediaRows = await MediaCatalog.query().whereIn('id', mediaIds)
-      for (const row of mediaRows) {
-        if (row.immichAssetId) {
-          mediaAssetMap.set(row.id, row.immichAssetId)
-        }
+    const mediaAssetMap = await loadMediaAssetMap(mediaIds)
+
+    let sceneJson: Record<string, unknown>
+    if (payload.sceneJson) {
+      const resolved = resolveSceneMediaUrls(payload.sceneJson, mediaAssetMap)
+      const validation = validateSceneJson(resolved)
+      if (!validation.ok) {
+        return response.unprocessableEntity({ error: validation.error })
       }
+      sceneJson = validation.value as unknown as Record<string, unknown>
+    } else {
+      sceneJson = mergeContentIntoLayout(
+        template?.layoutJson ?? { scenes: [] },
+        payload.content as ContentMergeInput | undefined,
+        mediaAssetMap,
+        {
+          templateSlug: template?.slug ?? 'custom',
+          mediaType,
+          aspectRatio,
+        }
+      ) as unknown as Record<string, unknown>
     }
-
-    if (payload.sceneJson && !hasOnlyAllowedImageUrls(payload.sceneJson)) {
-      return response.unprocessableEntity({ error: 'sceneJson contains disallowed imageUrl' })
-    }
-
-    const sceneJson: Record<string, unknown> = payload.sceneJson
-      ? payload.sceneJson
-      : (mergeContentIntoLayout(
-          template?.layoutJson ?? { scenes: [] },
-          payload.content as ContentMergeInput | undefined,
-          mediaAssetMap,
-          {
-            templateSlug: template?.slug ?? 'custom',
-            mediaType,
-            aspectRatio,
-          }
-        ) as unknown as Record<string, unknown>)
 
     const scheduledFor = payload.scheduledFor ? DateTime.fromISO(payload.scheduledFor) : null
     if (scheduledFor && !scheduledFor.isValid) {
@@ -144,10 +156,6 @@ export default class SocialPostsController {
   async update({ params, request, response }: HttpContext) {
     const payload = await request.validateUsing(updatePostValidator)
 
-    if (payload.sceneJson && !hasOnlyAllowedImageUrls(payload.sceneJson)) {
-      return response.unprocessableEntity({ error: 'sceneJson contains disallowed imageUrl' })
-    }
-
     const parsedScheduledFor =
       payload.scheduledFor === undefined
         ? undefined
@@ -168,13 +176,24 @@ export default class SocialPostsController {
       return response.unprocessableEntity({ error: 'Invalid publishedAt ISO timestamp' })
     }
 
-    const updated = await db.transaction(async (trx) => {
+    const result = await db.transaction(async (trx) => {
       const post = await Publication.query({ client: trx })
         .where('id', params.id)
         .forUpdate()
         .first()
       if (!post) {
-        return null
+        return { kind: 'not_found' as const }
+      }
+
+      let nextSceneJson = post.sceneJson
+      if (payload.sceneJson) {
+        const mediaAssetMap = await loadMediaAssetMap(post.mediaIds, trx)
+        const resolved = resolveSceneMediaUrls(payload.sceneJson, mediaAssetMap)
+        const validation = validateSceneJson(resolved)
+        if (!validation.ok) {
+          return { kind: 'validation_error' as const, error: validation.error }
+        }
+        nextSceneJson = validation.value as unknown as Record<string, unknown>
       }
 
       const nextStatus = payload.status ?? post.status
@@ -194,7 +213,7 @@ export default class SocialPostsController {
       post.merge({
         status: nextStatus,
         caption: payload.caption ?? post.caption,
-        sceneJson: payload.sceneJson ?? post.sceneJson,
+        sceneJson: nextSceneJson,
         renderedMediaPath:
           payload.renderedMediaPath === undefined
             ? post.renderedMediaPath
@@ -217,14 +236,17 @@ export default class SocialPostsController {
           })
       }
 
-      return post
+      return { kind: 'ok' as const, post }
     })
 
-    if (!updated) {
+    if (result.kind === 'not_found') {
       return response.notFound({ error: 'Publication not found' })
     }
+    if (result.kind === 'validation_error') {
+      return response.unprocessableEntity({ error: result.error })
+    }
 
-    return response.ok(serializePost(updated))
+    return response.ok(serializePost(result.post))
   }
 
   async render({ params, response }: HttpContext) {

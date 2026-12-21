@@ -1,41 +1,32 @@
-export type MediaType = 'image' | 'video'
+export {
+  ALLOWED_ASPECT_RATIOS,
+  ALLOWED_ELEMENT_TYPES,
+  ANIMATION_PRESETS,
+  BRAND_COLOR_TOKENS,
+  SCENE_LIMITS,
+  SCENE_TRANSITIONS,
+  hasOnlyAllowedImageUrls,
+  isAllowedSocialImageUrl,
+  isBrandColorToken,
+  resolveBrandColor,
+  resolveSceneMediaUrls,
+  validateSceneJson,
+  type AnimationPreset,
+  type AspectRatio,
+  type BrandColorToken,
+  type ElementAnimation,
+  type ElementBox,
+  type ElementStyle,
+  type MediaType,
+  type SceneJson,
+  type SceneTransition,
+  type SceneValidationResult,
+  type SocialElement,
+  type SocialElementType,
+  type SocialScene,
+} from './validator.mjs'
 
-export interface ElementBox {
-  x: number
-  y: number
-  w: number
-  h: number
-  anchor?: 'top-left' | 'center' | 'bottom-left'
-}
-
-export interface SocialElement {
-  id: string
-  type: 'text' | 'badge' | 'image' | 'logo' | 'gradient'
-  box: ElementBox
-  props: Record<string, unknown>
-}
-
-export interface SocialScene {
-  id: string
-  durationSec: number
-  background: {
-    type: 'media' | 'color'
-    mediaId?: string
-    imageUrl?: string
-    objectPosition?: string
-    color?: string
-  }
-  elements: SocialElement[]
-}
-
-export interface SceneJson {
-  schemaVersion: 1
-  templateSlug: string
-  mediaType: MediaType
-  aspectRatio: string
-  fps: number
-  scenes: SocialScene[]
-}
+import { INTERNAL_IMMICH_RE, type SceneJson } from './validator.mjs'
 
 export interface CanvasDimensions {
   width: number
@@ -64,55 +55,6 @@ export function getTotalDurationInFrames(sceneJson: SceneJson): number {
     return acc + frames
   }, 0)
   return Math.max(1, total)
-}
-
-const INTERNAL_IMMICH_RE =
-  /^\/api\/internal\/immich\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/(original|thumbnail)$/i
-
-const PRIVATE_HOST_RE =
-  /^(localhost|0\.|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?$)/i
-
-/**
- * Allows only internal Immich proxy paths or public HTTPS URLs (blocks SSRF/file://).
- */
-export function isAllowedSocialImageUrl(url: string): boolean {
-  if (INTERNAL_IMMICH_RE.test(url)) {
-    return true
-  }
-  try {
-    const parsed = new URL(url)
-    return (
-      parsed.protocol === 'https:' &&
-      parsed.hostname.includes('.') &&
-      !PRIVATE_HOST_RE.test(parsed.hostname)
-    )
-  } catch {
-    return false
-  }
-}
-
-/**
- * Verifies every imageUrl referenced inside a SceneJson passes isAllowedSocialImageUrl.
- */
-export function hasOnlyAllowedImageUrls(sceneJson: { scenes?: unknown }): boolean {
-  if (!Array.isArray(sceneJson.scenes)) return true
-  for (const scene of sceneJson.scenes) {
-    if (!scene || typeof scene !== 'object') continue
-    const bg = (scene as { background?: { imageUrl?: unknown } }).background
-    if (typeof bg?.imageUrl === 'string' && bg.imageUrl.length > 0) {
-      if (!isAllowedSocialImageUrl(bg.imageUrl)) return false
-    }
-    const elements = (scene as { elements?: unknown }).elements
-    if (!Array.isArray(elements)) continue
-    for (const el of elements) {
-      if (!el || typeof el !== 'object') continue
-      const props = (el as { props?: { imageUrl?: unknown } }).props
-      if (typeof props?.imageUrl === 'string' && props.imageUrl.length > 0) {
-        if (!isAllowedSocialImageUrl(props.imageUrl)) return false
-      }
-    }
-  }
-  return true
 }
 
 /**

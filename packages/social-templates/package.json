@@ -4,7 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./validator": {
+      "types": "./src/validator.d.mts",
+      "default": "./src/validator.mjs"
+    }
   },
   "peerDependencies": {
     "react": ">=18",

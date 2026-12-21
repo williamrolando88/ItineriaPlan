@@ -3,7 +3,16 @@ import { router } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import { Player, type PlayerRef } from '@remotion/player'
 import { toast } from 'sonner'
-import { ArrowLeft, CheckCircle2, Copy, Download, Save, Sparkles } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  CheckCircle2,
+  Copy,
+  Download,
+  Save,
+  Sparkles,
+} from 'lucide-react'
 import {
   SocialComposition,
   getCanvasDimensions,
@@ -30,13 +39,26 @@ function clamp(value: number, min: number, max: number): number {
 function normalizeSceneJson(post: StudioSocialPost): SceneJson {
   const raw = post.sceneJson as Partial<SceneJson>
   return {
-    schemaVersion: 1,
-    templateSlug: raw.templateSlug ?? 'custom',
+    schemaVersion: raw.schemaVersion === 2 ? 2 : 1,
+    templateSlug: raw.templateSlug ?? (raw.schemaVersion === 2 ? undefined : 'custom'),
     mediaType: raw.mediaType ?? post.mediaType,
     aspectRatio: raw.aspectRatio ?? (post.mediaType === 'video' ? '9:16' : '4:5'),
     fps: raw.fps ?? 30,
     scenes: Array.isArray(raw.scenes) ? raw.scenes : [],
   }
+}
+
+function getListText(element: SocialElement | null | undefined): string {
+  return element?.type === 'list' && Array.isArray(element.props.items)
+    ? element.props.items.join('\n')
+    : ''
+}
+
+function parseListItems(raw: string): string[] {
+  return raw
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
 }
 
 function getSceneStartFrame(sceneJson: SceneJson, sceneIdx: number): number {
@@ -59,6 +81,11 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
     const editable = firstScene?.elements.find((e) => e.type !== 'gradient')
     return editable?.id ?? null
   })
+  const [listText, setListText] = useState<string>(() => {
+    const firstScene = sceneJson.scenes[0]
+    const editable = firstScene?.elements.find((e) => e.type !== 'gradient')
+    return getListText(editable)
+  })
   const [busy, setBusy] = useState(false)
 
   const playerRef = useRef<PlayerRef | null>(null)
@@ -74,6 +101,7 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
     const scene = sceneJson.scenes[idx]
     const first = scene?.elements.find((e) => e.type !== 'gradient')
     setSelectedElementId(first?.id ?? null)
+    setListText(getListText(first))
     if (sceneJson.mediaType === 'video') {
       playerRef.current?.seekTo(getSceneStartFrame(sceneJson, idx))
     }
@@ -93,6 +121,58 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
     }))
   }
 
+  function flushListText(base: SceneJson): SceneJson {
+    const target = base.scenes[activeSceneIdx]?.elements.find((el) => el.id === selectedElementId)
+    if (!target || target.type !== 'list') return base
+    return {
+      ...base,
+      scenes: base.scenes.map((scene, idx) =>
+        idx !== activeSceneIdx
+          ? scene
+          : {
+              ...scene,
+              elements: scene.elements.map((el) =>
+                el.id === target.id
+                  ? { ...el, props: { ...el.props, items: parseListItems(listText) } }
+                  : el
+              ),
+            }
+      ),
+    }
+  }
+
+  function moveElementOrder(elementId: string, direction: -1 | 1) {
+    setSceneJson((prev) => ({
+      ...prev,
+      scenes: prev.scenes.map((scene, idx) => {
+        if (idx !== activeSceneIdx) return scene
+        const hasExplicitZIndex = scene.elements.some((el) => el.style?.zIndex !== undefined)
+        if (!hasExplicitZIndex) {
+          const list = [...scene.elements]
+          const currentIdx = list.findIndex((el) => el.id === elementId)
+          const targetIdx = currentIdx + direction
+          if (currentIdx < 0 || targetIdx < 0 || targetIdx >= list.length) return scene
+          const [moved] = list.splice(currentIdx, 1)
+          list.splice(targetIdx, 0, moved)
+          return { ...scene, elements: list }
+        }
+        const list = [...scene.elements].sort(
+          (a, b) => (a.style?.zIndex ?? 0) - (b.style?.zIndex ?? 0)
+        )
+        const currentIdx = list.findIndex((el) => el.id === elementId)
+        const targetIdx = currentIdx + direction
+        if (currentIdx < 0 || targetIdx < 0 || targetIdx >= list.length) return scene
+        const [moved] = list.splice(currentIdx, 1)
+        list.splice(targetIdx, 0, moved)
+        const reindexed = list.map((el, i) => ({
+          ...el,
+          style: { ...el.style, zIndex: i + 1 },
+        }))
+        return { ...scene, elements: reindexed }
+      }),
+    }))
+  }
+
   function updateObjectPosition(objectPosition: string) {
     setSceneJson((prev) => ({
       ...prev,
@@ -105,19 +185,23 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
   }
 
   function saveDraft() {
+    const flushed = flushListText(sceneJson)
+    setSceneJson(flushed)
     setBusy(true)
     router.patch(
       `/social/${post.id}`,
-      { caption, platform, sceneJson: JSON.parse(JSON.stringify(sceneJson)) },
+      { caption, platform, sceneJson: JSON.parse(JSON.stringify(flushed)) },
       { preserveScroll: true, onFinish: () => setBusy(false) }
     )
   }
 
   function renderAndApprove() {
+    const flushed = flushListText(sceneJson)
+    setSceneJson(flushed)
     setBusy(true)
     router.post(
       `/social/${post.id}/render-approve`,
-      { caption, platform, sceneJson: JSON.parse(JSON.stringify(sceneJson)) },
+      { caption, platform, sceneJson: JSON.parse(JSON.stringify(flushed)) },
       { preserveScroll: true, onFinish: () => setBusy(false) }
     )
   }
@@ -153,6 +237,7 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="brand">{t.tabs[post.status] ?? post.status}</Badge>
           <Badge variant="default">{sceneJson.aspectRatio}</Badge>
+          <Badge variant="default">{`v${sceneJson.schemaVersion}`}</Badge>
         </div>
       </div>
 
@@ -260,7 +345,10 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
                       type="button"
                       size="sm"
                       variant={el.id === selectedElementId ? 'default' : 'secondary'}
-                      onClick={() => setSelectedElementId(el.id)}
+                      onClick={() => {
+                        setSelectedElementId(el.id)
+                        setListText(getListText(el))
+                      }}
                     >
                       {el.id}
                     </Button>
@@ -269,6 +357,32 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
 
                 {selectedElement ? (
                   <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="default">{selectedElement.type}</Badge>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => moveElementOrder(selectedElement.id, -1)}
+                          title={t.moveLayerDown}
+                        >
+                          <ArrowDown className="size-3.5" aria-hidden="true" />
+                          {t.moveLayerDown}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => moveElementOrder(selectedElement.id, 1)}
+                          title={t.moveLayerUp}
+                        >
+                          <ArrowUp className="size-3.5" aria-hidden="true" />
+                          {t.moveLayerUp}
+                        </Button>
+                      </div>
+                    </div>
+
                     {selectedElement.type === 'text' || selectedElement.type === 'badge' ? (
                       <div className="space-y-1.5">
                         <Label htmlFor={`el-${selectedElement.id}-text`}>{t.textLabel}</Label>
@@ -289,31 +403,63 @@ export default function SocialShow({ post }: InertiaProps<{ post: StudioSocialPo
                       </div>
                     ) : null}
 
-                    <div className="grid grid-cols-4 gap-2">
-                      {(['x', 'y', 'w', 'h'] as const).map((axis) => (
-                        <div key={axis} className="space-y-1">
-                          <Label
-                            htmlFor={`box-${selectedElement.id}-${axis}`}
-                            className="uppercase"
-                          >
-                            {axis} (%)
-                          </Label>
-                          <Input
-                            id={`box-${selectedElement.id}-${axis}`}
-                            type="number"
-                            step="0.5"
-                            value={selectedElement.box[axis]}
-                            onChange={(e) => {
-                              const num = Number(e.target.value)
-                              if (!Number.isFinite(num)) return
+                    {selectedElement.type === 'list' ? (
+                      <div className="space-y-2">
+                        <Label htmlFor={`el-${selectedElement.id}-items`}>{t.listItemsLabel}</Label>
+                        <textarea
+                          id={`el-${selectedElement.id}-items`}
+                          rows={4}
+                          value={listText}
+                          onChange={(e) => setListText(e.target.value)}
+                          onBlur={() => setSceneJson((prev) => flushListText(prev))}
+                          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        />
+                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <input
+                            type="checkbox"
+                            checked={selectedElement.props.ordered === true}
+                            onChange={(e) =>
                               updateElement(selectedElement.id, (el) => ({
                                 ...el,
-                                box: { ...el.box, [axis]: clamp(num, 0, 100) },
+                                props: { ...el.props, ordered: e.target.checked },
                               }))
-                            }}
+                            }
                           />
-                        </div>
-                      ))}
+                          {t.listOrderedLabel}
+                        </label>
+                      </div>
+                    ) : null}
+
+                    <div className="grid grid-cols-4 gap-2">
+                      {(['x', 'y', 'w', 'h'] as const).map((axis) => {
+                        const min = axis === 'w' || axis === 'h' ? 1 : 0
+                        return (
+                          <div key={axis} className="space-y-1">
+                            <Label
+                              htmlFor={`box-${selectedElement.id}-${axis}`}
+                              className="uppercase"
+                            >
+                              {axis} (%)
+                            </Label>
+                            <Input
+                              id={`box-${selectedElement.id}-${axis}`}
+                              type="number"
+                              step="0.5"
+                              min={min}
+                              max={100}
+                              value={selectedElement.box[axis]}
+                              onChange={(e) => {
+                                const num = Number(e.target.value)
+                                if (!Number.isFinite(num)) return
+                                updateElement(selectedElement.id, (el) => ({
+                                  ...el,
+                                  box: { ...el.box, [axis]: clamp(num, min, 100) },
+                                }))
+                              }}
+                            />
+                          </div>
+                        )
+                      })}
                     </div>
                   </div>
                 ) : null}
