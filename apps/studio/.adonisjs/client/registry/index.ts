@@ -68,6 +68,36 @@ const routes = {
     tokens: [[0,"captures"],[1,"id"]],
     types: placeholder as Registry['captures.destroy']['types'],
   },
+  'social.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/social',
+    tokens: [[0,"social"]],
+    types: placeholder as Registry['social.index']['types'],
+  },
+  'social.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/social/:id',
+    tokens: [[0,"social"],[1,"id"]],
+    types: placeholder as Registry['social.show']['types'],
+  },
+  'social.update': {
+    methods: ["PATCH"],
+    pattern: '/social/:id',
+    tokens: [[0,"social"],[1,"id"]],
+    types: placeholder as Registry['social.update']['types'],
+  },
+  'social.renderApprove': {
+    methods: ["POST"],
+    pattern: '/social/:id/render-approve',
+    tokens: [[0,"social"],[1,"id"],[0,"render-approve"]],
+    types: placeholder as Registry['social.renderApprove']['types'],
+  },
+  'social.markPublished': {
+    methods: ["POST"],
+    pattern: '/social/:id/mark-published',
+    tokens: [[0,"social"],[1,"id"],[0,"mark-published"]],
+    types: placeholder as Registry['social.markPublished']['types'],
+  },
   'extension.ping': {
     methods: ["GET","HEAD"],
     pattern: '/api/extension/ping',
@@ -79,6 +109,60 @@ const routes = {
     pattern: '/api/extension/captures',
     tokens: [[0,"api"],[0,"extension"],[0,"captures"]],
     types: placeholder as Registry['extension.captures.store']['types'],
+  },
+  'social.media.upsert': {
+    methods: ["POST"],
+    pattern: '/api/social/media',
+    tokens: [[0,"api"],[0,"social"],[0,"media"]],
+    types: placeholder as Registry['social.media.upsert']['types'],
+  },
+  'social.media.search': {
+    methods: ["POST"],
+    pattern: '/api/social/media/search',
+    tokens: [[0,"api"],[0,"social"],[0,"media"],[0,"search"]],
+    types: placeholder as Registry['social.media.search']['types'],
+  },
+  'social.posts.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/social/posts',
+    tokens: [[0,"api"],[0,"social"],[0,"posts"]],
+    types: placeholder as Registry['social.posts.index']['types'],
+  },
+  'social.posts.store': {
+    methods: ["POST"],
+    pattern: '/api/social/posts',
+    tokens: [[0,"api"],[0,"social"],[0,"posts"]],
+    types: placeholder as Registry['social.posts.store']['types'],
+  },
+  'social.posts.update': {
+    methods: ["PATCH"],
+    pattern: '/api/social/posts/:id',
+    tokens: [[0,"api"],[0,"social"],[0,"posts"],[1,"id"]],
+    types: placeholder as Registry['social.posts.update']['types'],
+  },
+  'social.posts.render': {
+    methods: ["POST"],
+    pattern: '/api/social/posts/:id/render',
+    tokens: [[0,"api"],[0,"social"],[0,"posts"],[1,"id"],[0,"render"]],
+    types: placeholder as Registry['social.posts.render']['types'],
+  },
+  'internal.immich.proxy': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/internal/immich/:assetId/:variant',
+    tokens: [[0,"api"],[0,"internal"],[0,"immich"],[1,"assetId"],[1,"variant"]],
+    types: placeholder as Registry['internal.immich.proxy']['types'],
+  },
+  'social.immich.preview': {
+    methods: ["GET","HEAD"],
+    pattern: '/social/immich/:assetId/preview',
+    tokens: [[0,"social"],[0,"immich"],[1,"assetId"],[0,"preview"]],
+    types: placeholder as Registry['social.immich.preview']['types'],
+  },
+  'social.media.serve': {
+    methods: ["GET","HEAD"],
+    pattern: '/social-media/:filename',
+    tokens: [[0,"social-media"],[1,"filename"]],
+    types: placeholder as Registry['social.media.serve']['types'],
   },
 } as const satisfies Record<string, AdonisEndpoint>
 

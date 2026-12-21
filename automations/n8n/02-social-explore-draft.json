@@ -1,0 +1,136 @@
+{
+  "name": "ItineriaPlan — 02 Social Explore & Draft",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "social-explore",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-explore",
+      "name": "Webhook Explore Topic",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const body = $json.body ?? $json;\nconst templateSlug = body.templateSlug || 'post-card-4x5';\nconst isReel = templateSlug.includes('reel') || body.mediaType === 'video';\nreturn {\n  json: {\n    topic: String(body.topic || 'Escapada cultural de fin de semana').trim(),\n    platform: body.platform === 'fb' ? 'fb' : 'ig',\n    templateSlug,\n    mediaType: isReel ? 'video' : 'image',\n    aspectRatio: body.aspectRatio || (isReel ? '9:16' : '4:5'),\n    neededPhotos: isReel ? 3 : 1,\n    renderNow: Boolean(body.renderNow)\n  }\n};"
+      },
+      "id": "normalize-input",
+      "name": "Normalize Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/openai/embeddings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "={{ 'Bearer ' + $env.GEMINI_API_KEY }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-2', input: $json.topic, dimensions: 1536 }) }}",
+        "options": {}
+      },
+      "id": "embed-topic",
+      "name": "Embed Topic (gemini-embedding-2)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.STUDIO_URL || 'http://itineriaplan-studio:3333') + '/api/social/media/search' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "={{ 'Bearer ' + $env.SOCIAL_API_KEY }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ embedding: $json.data[0].embedding, aspectRatio: $('Normalize Brief').item.json.aspectRatio, excludeUsedDays: 60, limit: 8 }) }}",
+        "options": {}
+      },
+      "id": "rag-search",
+      "name": "Studio RAG Media Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.OPENGATEWAY_URL || 'https://api.opengateway.ai/v1') + '/chat/completions' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "={{ 'Bearer ' + $env.OPENGATEWAY_API_KEY }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $env.OPENGATEWAY_TEXT_MODEL || 'deepseek-v4.1-flash-eco', response_format: { type: 'json_object' }, messages: [{ role: 'system', content: 'Eres redactor de redes sociales para ItineriaPlan. Selecciona las mejores fotos candidatas (usa sus id exactos) y devuelve SOLO JSON: {\"caption\": string, \"mediaIds\": string[], \"content\": {\"scenes\": [{\"mediaId\": string, \"headline\": string, \"subheadline\"?: string}]}}. No inventes mediaIds fuera de los candidatos.' }, { role: 'user', content: JSON.stringify({ brief: $('Normalize Brief').item.json, candidates: ($json.items || []).map((c) => ({ id: c.id, tags: c.tags, story: c.story, location: c.location, score: c.score })) }) }] }) }}",
+        "options": {}
+      },
+      "id": "llm-copy",
+      "name": "Generate Copy & Scene Content (DeepSeek)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const raw = $json.choices?.[0]?.message?.content || '{}';\nconst draft = JSON.parse(raw);\nconst brief = $('Normalize Brief').item.json;\nconst allowedIds = new Set(($('Studio RAG Media Search').item.json.items || []).map((i) => i.id));\nconst mediaIds = Array.isArray(draft.mediaIds) ? draft.mediaIds.filter((id) => allowedIds.has(id)) : [];\n\nreturn {\n  json: {\n    templateSlug: brief.templateSlug,\n    platform: brief.platform,\n    mediaType: brief.mediaType,\n    caption: String(draft.caption || '').trim(),\n    mediaIds,\n    content: draft.content || { scenes: [] },\n    renderNow: brief.renderNow\n  }\n};"
+      },
+      "id": "prepare-draft",
+      "name": "Validate & Build Studio Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1320, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.STUDIO_URL || 'http://itineriaplan-studio:3333') + '/api/social/posts' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "={{ 'Bearer ' + $env.SOCIAL_API_KEY }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "studio-create-post",
+      "name": "Studio Create Draft Post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1540, 300]
+    }
+  ],
+  "connections": {
+    "Webhook Explore Topic": { "main": [[{ "node": "Normalize Brief", "type": "main", "index": 0 }]] },
+    "Normalize Brief": { "main": [[{ "node": "Embed Topic (gemini-embedding-2)", "type": "main", "index": 0 }]] },
+    "Embed Topic (gemini-embedding-2)": { "main": [[{ "node": "Studio RAG Media Search", "type": "main", "index": 0 }]] },
+    "Studio RAG Media Search": { "main": [[{ "node": "Generate Copy & Scene Content (DeepSeek)", "type": "main", "index": 0 }]] },
+    "Generate Copy & Scene Content (DeepSeek)": { "main": [[{ "node": "Validate & Build Studio Payload", "type": "main", "index": 0 }]] },
+    "Validate & Build Studio Payload": { "main": [[{ "node": "Studio Create Draft Post", "type": "main", "index": 0 }]] }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -14,8 +14,22 @@ export type ScannedRoutes = {
     'captures.process': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'captures.raw': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'captures.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.index': { paramsTuple?: []; params?: {} }
+    'social.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.renderApprove': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.markPublished': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'extension.ping': { paramsTuple?: []; params?: {} }
     'extension.captures.store': { paramsTuple?: []; params?: {} }
+    'social.media.upsert': { paramsTuple?: []; params?: {} }
+    'social.media.search': { paramsTuple?: []; params?: {} }
+    'social.posts.index': { paramsTuple?: []; params?: {} }
+    'social.posts.store': { paramsTuple?: []; params?: {} }
+    'social.posts.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.posts.render': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'internal.immich.proxy': { paramsTuple: [ParamValue,ParamValue]; params: {'assetId': ParamValue,'variant': ParamValue} }
+    'social.immich.preview': { paramsTuple: [ParamValue]; params: {'assetId': ParamValue} }
+    'social.media.serve': { paramsTuple: [ParamValue]; params: {'filename': ParamValue} }
   }
   GET: {
     'home': { paramsTuple?: []; params?: {} }
@@ -24,7 +38,13 @@ export type ScannedRoutes = {
     'captures.index': { paramsTuple?: []; params?: {} }
     'captures.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'captures.raw': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.index': { paramsTuple?: []; params?: {} }
+    'social.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'extension.ping': { paramsTuple?: []; params?: {} }
+    'social.posts.index': { paramsTuple?: []; params?: {} }
+    'internal.immich.proxy': { paramsTuple: [ParamValue,ParamValue]; params: {'assetId': ParamValue,'variant': ParamValue} }
+    'social.immich.preview': { paramsTuple: [ParamValue]; params: {'assetId': ParamValue} }
+    'social.media.serve': { paramsTuple: [ParamValue]; params: {'filename': ParamValue} }
   }
   HEAD: {
     'home': { paramsTuple?: []; params?: {} }
@@ -33,16 +53,32 @@ export type ScannedRoutes = {
     'captures.index': { paramsTuple?: []; params?: {} }
     'captures.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'captures.raw': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.index': { paramsTuple?: []; params?: {} }
+    'social.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'extension.ping': { paramsTuple?: []; params?: {} }
+    'social.posts.index': { paramsTuple?: []; params?: {} }
+    'internal.immich.proxy': { paramsTuple: [ParamValue,ParamValue]; params: {'assetId': ParamValue,'variant': ParamValue} }
+    'social.immich.preview': { paramsTuple: [ParamValue]; params: {'assetId': ParamValue} }
+    'social.media.serve': { paramsTuple: [ParamValue]; params: {'filename': ParamValue} }
   }
   POST: {
     'session.store': { paramsTuple?: []; params?: {} }
     'session.destroy': { paramsTuple?: []; params?: {} }
     'captures.process': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.renderApprove': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.markPublished': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'extension.captures.store': { paramsTuple?: []; params?: {} }
+    'social.media.upsert': { paramsTuple?: []; params?: {} }
+    'social.media.search': { paramsTuple?: []; params?: {} }
+    'social.posts.store': { paramsTuple?: []; params?: {} }
+    'social.posts.render': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
     'captures.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+  }
+  PATCH: {
+    'social.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'social.posts.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

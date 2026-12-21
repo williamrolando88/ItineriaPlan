@@ -18,7 +18,7 @@ const INTERNAL_IMMICH_URL_REGEX =
 const PRIVATE_HOST_REGEX =
   /^(localhost|0\.|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?$)/i
 
-function isAllowedImageUrl(url: string): boolean {
+export function isAllowedImageUrl(url: string): boolean {
   if (INTERNAL_IMMICH_URL_REGEX.test(url)) {
     return true
   }
@@ -32,6 +32,28 @@ function isAllowedImageUrl(url: string): boolean {
   } catch {
     return false
   }
+}
+
+export function hasOnlyAllowedImageUrls(sceneJson: Record<string, unknown>): boolean {
+  const scenes = sceneJson.scenes
+  if (!Array.isArray(scenes)) return true
+  for (const scene of scenes) {
+    if (!scene || typeof scene !== 'object') continue
+    const bg = (scene as { background?: { imageUrl?: unknown } }).background
+    if (typeof bg?.imageUrl === 'string' && bg.imageUrl.length > 0) {
+      if (!isAllowedImageUrl(bg.imageUrl)) return false
+    }
+    const elements = (scene as { elements?: unknown }).elements
+    if (!Array.isArray(elements)) continue
+    for (const el of elements) {
+      if (!el || typeof el !== 'object') continue
+      const props = (el as { props?: { imageUrl?: unknown } }).props
+      if (typeof props?.imageUrl === 'string' && props.imageUrl.length > 0) {
+        if (!isAllowedImageUrl(props.imageUrl)) return false
+      }
+    }
+  }
+  return true
 }
 
 /**

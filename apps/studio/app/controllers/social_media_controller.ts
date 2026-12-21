@@ -5,7 +5,11 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import env from '#start/env'
 import { formatPgVector } from '#types/social'
-import { searchMediaValidator, upsertMediaValidator } from '#validators/social'
+import {
+  searchMediaValidator,
+  syncDiffMediaValidator,
+  upsertMediaValidator,
+} from '#validators/social'
 
 interface MediaRow {
   id: string
@@ -145,6 +149,44 @@ export default class SocialMediaController {
         ...serializeMediaRow(row),
         score: Number(row.score),
       })),
+    })
+  }
+
+  /**
+   * Reconciles active Immich asset IDs against media_catalog:
+   * deletes orphaned records removed/deduplicated in Immich and returns only IDs not yet indexed.
+   */
+  async syncDiff({ request, response }: HttpContext) {
+    const { activeImmichAssetIds, pruneOrphans = true } =
+      await request.validateUsing(syncDiffMediaValidator)
+    const activeSet = new Set(activeImmichAssetIds)
+
+    const existingRows = await db
+      .from('media_catalog')
+      .select('immich_asset_id')
+      .where('source', 'immich')
+      .whereNotNull('immich_asset_id')
+
+    const existingIds = existingRows.map((r) => String(r.immich_asset_id))
+    const existingSet = new Set(existingIds)
+
+    const orphanIds = pruneOrphans ? existingIds.filter((id) => !activeSet.has(id)) : []
+    let deletedCount = 0
+    if (orphanIds.length > 0) {
+      const deleted = await db
+        .from('media_catalog')
+        .where('source', 'immich')
+        .whereIn('immich_asset_id', orphanIds)
+        .delete()
+      deletedCount = Number(deleted)
+    }
+
+    const missingIds = [...activeSet].filter((id) => !existingSet.has(id))
+
+    return response.ok({
+      missingIds,
+      deletedCount,
+      indexedCount: existingIds.length - orphanIds.length,
     })
   }
 

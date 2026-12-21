@@ -7,6 +7,7 @@ on:
     paths:
       - 'apps/studio/**'
       - 'packages/brand/**'
+      - 'packages/social-templates/**'
       - 'package.json'
       - 'bun.lock'
       - '.github/workflows/build-studio.yml'
@@ -25,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: itineriaplan
           POSTGRES_PASSWORD: itineriaplan

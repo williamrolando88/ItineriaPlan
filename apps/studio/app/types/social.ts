@@ -9,8 +9,27 @@ export type MediaType = (typeof MEDIA_TYPES)[number]
 export const SOCIAL_PLATFORMS = ['ig', 'fb'] as const
 export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number]
 
-export const PUBLICATION_STATUSES = ['draft', 'ready', 'published'] as const
+export const PUBLICATION_STATUS = {
+  DRAFT: 'draft',
+  READY: 'ready',
+  PUBLISHED: 'published',
+} as const
+
+export const PUBLICATION_STATUSES = [
+  PUBLICATION_STATUS.DRAFT,
+  PUBLICATION_STATUS.READY,
+  PUBLICATION_STATUS.PUBLISHED,
+] as const
 export type PublicationStatus = (typeof PUBLICATION_STATUSES)[number]
+
+export const DOWNLOADABLE_PUBLICATION_STATUSES: readonly PublicationStatus[] = [
+  PUBLICATION_STATUS.READY,
+  PUBLICATION_STATUS.PUBLISHED,
+]
+
+export function isDownloadableStatus(status: PublicationStatus): boolean {
+  return DOWNLOADABLE_PUBLICATION_STATUSES.includes(status)
+}
 
 export const RENDERED_FILENAME_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|mp4)$/i

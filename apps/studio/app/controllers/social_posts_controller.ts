@@ -8,8 +8,15 @@ import env from '#start/env'
 import MediaCatalog from '#models/media_catalog'
 import Publication from '#models/publication'
 import SocialTemplate from '#models/social_template'
-import { mergeContentIntoLayout, type ContentMergeInput } from '#services/scene_merger'
 import {
+  hasOnlyAllowedImageUrls,
+  mergeContentIntoLayout,
+  type ContentMergeInput,
+} from '#services/scene_merger'
+import { buildRenderedUrl, renderPublicationAsset } from '#services/renderer_client'
+import {
+  DOWNLOADABLE_PUBLICATION_STATUSES,
+  PUBLICATION_STATUS,
   PUBLICATION_STATUSES,
   RENDERED_FILENAME_REGEX,
   type MediaType,
@@ -19,12 +26,6 @@ import { createPostValidator, updatePostValidator } from '#validators/social'
 
 function getSocialMediaDir(): string {
   return env.get('SOCIAL_MEDIA_DIR') || app.tmpPath('social-media')
-}
-
-function buildRenderedUrl(filename: string | null): string | null {
-  if (!filename) return null
-  const baseUrl = env.get('APP_URL').replace(/\/+$/, '')
-  return `${baseUrl}/social-media/${filename}`
 }
 
 function serializePost(post: Publication) {
@@ -37,7 +38,7 @@ function serializePost(post: Publication) {
     caption: post.caption,
     sceneJson: post.sceneJson,
     renderedMediaPath: post.renderedMediaPath,
-    renderedUrl: buildRenderedUrl(post.renderedMediaPath),
+    renderedUrl: buildRenderedUrl(post.renderedMediaPath, post.status),
     status: post.status,
     scheduledFor: post.scheduledFor?.toISO() ?? null,
     externalPostId: post.externalPostId,
@@ -87,6 +88,10 @@ export default class SocialPostsController {
       }
     }
 
+    if (payload.sceneJson && !hasOnlyAllowedImageUrls(payload.sceneJson)) {
+      return response.unprocessableEntity({ error: 'sceneJson contains disallowed imageUrl' })
+    }
+
     const sceneJson: Record<string, unknown> = payload.sceneJson
       ? payload.sceneJson
       : (mergeContentIntoLayout(
@@ -113,15 +118,35 @@ export default class SocialPostsController {
       caption: payload.caption ?? '',
       sceneJson,
       renderedMediaPath: null,
-      status: 'draft',
+      status: PUBLICATION_STATUS.DRAFT,
       scheduledFor,
     })
+
+    if (payload.renderNow) {
+      try {
+        const rendered = await renderPublicationAsset({
+          mediaType: post.mediaType,
+          sceneJson: post.sceneJson,
+        })
+        post.renderedMediaPath = rendered.outputFilename
+        await post.save()
+      } catch (err) {
+        return response.badGateway({
+          error: err instanceof Error ? err.message : 'Render failed',
+          post: serializePost(post),
+        })
+      }
+    }
 
     return response.created(serializePost(post))
   }
 
   async update({ params, request, response }: HttpContext) {
     const payload = await request.validateUsing(updatePostValidator)
+
+    if (payload.sceneJson && !hasOnlyAllowedImageUrls(payload.sceneJson)) {
+      return response.unprocessableEntity({ error: 'sceneJson contains disallowed imageUrl' })
+    }
 
     const parsedScheduledFor =
       payload.scheduledFor === undefined
@@ -155,7 +180,9 @@ export default class SocialPostsController {
       const nextStatus = payload.status ?? post.status
       // Only count media usage on the first transition to published
       const firstPublish =
-        post.status !== 'published' && post.publishedAt === null && nextStatus === 'published'
+        post.status !== PUBLICATION_STATUS.PUBLISHED &&
+        post.publishedAt === null &&
+        nextStatus === PUBLICATION_STATUS.PUBLISHED
       const publishedAt =
         parsedPublishedAt === undefined
           ? firstPublish
@@ -200,6 +227,30 @@ export default class SocialPostsController {
     return response.ok(serializePost(updated))
   }
 
+  async render({ params, response }: HttpContext) {
+    const post = await Publication.find(params.id)
+    if (!post) {
+      return response.notFound({ error: 'Publication not found' })
+    }
+
+    try {
+      const rendered = await renderPublicationAsset({
+        mediaType: post.mediaType,
+        sceneJson: post.sceneJson,
+      })
+      post.renderedMediaPath = rendered.outputFilename
+      await post.save()
+      return response.ok({
+        ...serializePost(post),
+        render: { bytes: rendered.bytes, durationMs: rendered.durationMs },
+      })
+    } catch (err) {
+      return response.badGateway({
+        error: err instanceof Error ? err.message : 'Render failed',
+      })
+    }
+  }
+
   async serveMedia({ params, response }: HttpContext) {
     const filename = String(params.filename ?? '')
     if (!RENDERED_FILENAME_REGEX.test(filename)) {
@@ -209,7 +260,7 @@ export default class SocialPostsController {
     // Only expose rendered files for ready or published posts (never drafts)
     const post = await Publication.query()
       .where('rendered_media_path', filename)
-      .whereIn('status', ['ready', 'published'])
+      .whereIn('status', [...DOWNLOADABLE_PUBLICATION_STATUSES])
       .first()
 
     if (!post) {

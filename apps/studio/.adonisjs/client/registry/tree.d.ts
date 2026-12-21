@@ -16,10 +16,36 @@ export interface ApiDefinition {
     raw: typeof routes['captures.raw']
     destroy: typeof routes['captures.destroy']
   }
+  social: {
+    index: typeof routes['social.index']
+    show: typeof routes['social.show']
+    update: typeof routes['social.update']
+    renderApprove: typeof routes['social.renderApprove']
+    markPublished: typeof routes['social.markPublished']
+    media: {
+      upsert: typeof routes['social.media.upsert']
+      search: typeof routes['social.media.search']
+      serve: typeof routes['social.media.serve']
+    }
+    posts: {
+      index: typeof routes['social.posts.index']
+      store: typeof routes['social.posts.store']
+      update: typeof routes['social.posts.update']
+      render: typeof routes['social.posts.render']
+    }
+    immich: {
+      preview: typeof routes['social.immich.preview']
+    }
+  }
   extension: {
     ping: typeof routes['extension.ping']
     captures: {
       store: typeof routes['extension.captures.store']
+    }
+  }
+  internal: {
+    immich: {
+      proxy: typeof routes['internal.immich.proxy']
     }
   }
 }

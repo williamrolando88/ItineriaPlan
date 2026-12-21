@@ -42,6 +42,19 @@ router
     router.post('/captures/:id/process', [controllers.Captures, 'process']).as('captures.process')
     router.get('/captures/:id/raw', [controllers.Captures, 'raw']).as('captures.raw')
     router.delete('/captures/:id', [controllers.Captures, 'destroy']).as('captures.destroy')
+
+    router.get('/social', [controllers.SocialStudio, 'index']).as('social.index')
+    router
+      .post('/social/sync-immich', [controllers.SocialStudio, 'syncImmich'])
+      .as('social.syncImmich')
+    router.get('/social/:id', [controllers.SocialStudio, 'show']).as('social.show')
+    router.patch('/social/:id', [controllers.SocialStudio, 'update']).as('social.update')
+    router
+      .post('/social/:id/render-approve', [controllers.SocialStudio, 'renderApprove'])
+      .as('social.renderApprove')
+    router
+      .post('/social/:id/mark-published', [controllers.SocialStudio, 'markPublished'])
+      .as('social.markPublished')
   })
   .where('id', uuid)
   .use(middleware.auth())
@@ -60,12 +73,19 @@ router
   .group(() => {
     router.post('/media', [controllers.SocialMedia, 'upsert']).as('social.media.upsert')
     router.post('/media/search', [controllers.SocialMedia, 'search']).as('social.media.search')
+    router
+      .post('/media/sync-diff', [controllers.SocialMedia, 'syncDiff'])
+      .as('social.media.syncDiff')
     router.get('/posts', [controllers.SocialPosts, 'index']).as('social.posts.index')
     router.post('/posts', [controllers.SocialPosts, 'store']).as('social.posts.store')
     router
       .patch('/posts/:id', [controllers.SocialPosts, 'update'])
       .where('id', uuid)
       .as('social.posts.update')
+    router
+      .post('/posts/:id/render', [controllers.SocialPosts, 'render'])
+      .where('id', uuid)
+      .as('social.posts.render')
   })
   .prefix('/api/social')
   .use(middleware.socialAuth())

@@ -1,0 +1,216 @@
+import { DateTime } from 'luxon'
+import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
+import env from '#start/env'
+import Publication from '#models/publication'
+import { buildRenderedUrl, renderPublicationAsset } from '#services/renderer_client'
+import { hasOnlyAllowedImageUrls } from '#services/scene_merger'
+import {
+  PUBLICATION_STATUS,
+  PUBLICATION_STATUSES,
+  SOCIAL_PLATFORMS,
+  type PublicationStatus,
+  type SocialPlatform,
+} from '#types/social'
+
+function serializeStudioPost(post: Publication) {
+  return {
+    id: post.id,
+    mediaIds: post.mediaIds,
+    mediaType: post.mediaType,
+    platform: post.platform,
+    caption: post.caption,
+    sceneJson: post.sceneJson,
+    renderedMediaPath: post.renderedMediaPath,
+    renderedUrl: buildRenderedUrl(post.renderedMediaPath, post.status),
+    status: post.status,
+    scheduledFor: post.scheduledFor?.toISO() ?? null,
+    externalPostId: post.externalPostId,
+    publishedAt: post.publishedAt?.toISO() ?? null,
+    createdAt: post.createdAt.toISO(),
+  }
+}
+
+function applyDraftChanges(post: Publication, request: HttpContext['request']): boolean {
+  const caption = request.input('caption')
+  const platform = request.input('platform')
+  const sceneJson = request.input('sceneJson')
+
+  if (sceneJson && typeof sceneJson === 'object' && !Array.isArray(sceneJson)) {
+    if (!hasOnlyAllowedImageUrls(sceneJson as Record<string, unknown>)) {
+      return false
+    }
+    post.sceneJson = sceneJson as Record<string, unknown>
+  }
+
+  if (typeof caption === 'string') {
+    post.caption = caption
+  }
+  if (typeof platform === 'string' && SOCIAL_PLATFORMS.includes(platform as SocialPlatform)) {
+    post.platform = platform as SocialPlatform
+  }
+
+  return true
+}
+
+export default class SocialStudioController {
+  async index({ request, inertia }: HttpContext) {
+    const rawStatus = String(request.qs().status ?? PUBLICATION_STATUS.DRAFT)
+    const activeStatus: PublicationStatus = PUBLICATION_STATUSES.includes(
+      rawStatus as PublicationStatus
+    )
+      ? (rawStatus as PublicationStatus)
+      : PUBLICATION_STATUS.DRAFT
+
+    const [posts, countRows] = await Promise.all([
+      Publication.query().where('status', activeStatus).orderBy('created_at', 'desc').limit(50),
+      db.from('publications').select('status').count('* as total').groupBy('status'),
+    ])
+
+    const counts: Record<PublicationStatus, number> = {
+      [PUBLICATION_STATUS.DRAFT]: 0,
+      [PUBLICATION_STATUS.READY]: 0,
+      [PUBLICATION_STATUS.PUBLISHED]: 0,
+    }
+    for (const row of countRows) {
+      const s = row.status as PublicationStatus
+      if (s in counts) {
+        counts[s] = Number(row.total)
+      }
+    }
+
+    return inertia.render('social/index', {
+      activeStatus,
+      counts,
+      posts: posts.map(serializeStudioPost),
+      canSyncImmich: Boolean(env.get('N8N_SOCIAL_DIGEST_WEBHOOK_URL')),
+    })
+  }
+
+  async syncImmich({ response, session }: HttpContext) {
+    const webhookUrl = env.get('N8N_SOCIAL_DIGEST_WEBHOOK_URL')
+    if (!webhookUrl) {
+      session.flash('error', 'Webhook de sincronización Immich no configurado.')
+      return response.redirect().back()
+    }
+
+    const headers: Record<string, string> = { 'content-type': 'application/json' }
+    const apiKey = env.get('SOCIAL_API_KEY')?.release()
+    if (apiKey) {
+      headers.authorization = `Bearer ${apiKey}`
+    }
+
+    try {
+      const res = await fetch(webhookUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ trigger: 'studio' }),
+        signal: AbortSignal.timeout(15_000),
+      })
+      if (!res.ok) {
+        session.flash('error', `Error al disparar sincronización Immich (${res.status}).`)
+      } else {
+        session.flash('success', 'Sincronización de Immich iniciada en n8n.')
+      }
+    } catch {
+      session.flash('error', 'No se pudo conectar con n8n para sincronizar Immich.')
+    }
+
+    return response.redirect().back()
+  }
+
+  async show({ params, inertia, response }: HttpContext) {
+    const post = await Publication.find(params.id)
+    if (!post) {
+      return response.notFound({ error: 'Publicación no encontrada' })
+    }
+
+    return inertia.render('social/show', {
+      post: serializeStudioPost(post),
+    })
+  }
+
+  async update({ params, request, response, session }: HttpContext) {
+    const post = await Publication.find(params.id)
+    if (!post) {
+      return response.notFound({ error: 'Publicación no encontrada' })
+    }
+
+    if (!applyDraftChanges(post, request)) {
+      return response.unprocessableEntity({ error: 'sceneJson contains disallowed imageUrl' })
+    }
+
+    await post.save()
+    session.flash('success', 'Borrador guardado.')
+    return response.redirect().back()
+  }
+
+  async renderApprove({ params, request, response, session }: HttpContext) {
+    const post = await Publication.find(params.id)
+    if (!post) {
+      return response.notFound({ error: 'Publicación no encontrada' })
+    }
+
+    if (!applyDraftChanges(post, request)) {
+      return response.unprocessableEntity({ error: 'sceneJson contains disallowed imageUrl' })
+    }
+
+    await post.save()
+
+    try {
+      const rendered = await renderPublicationAsset({
+        mediaType: post.mediaType,
+        sceneJson: post.sceneJson,
+      })
+      post.renderedMediaPath = rendered.outputFilename
+      post.status = PUBLICATION_STATUS.READY
+      await post.save()
+      session.flash('success', 'Render completado y aprobado para publicación.')
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error al renderizar'
+      session.flash('error', `Cambios guardados, pero falló el render: ${message}`)
+    }
+
+    return response.redirect().back()
+  }
+
+  async markPublished({ params, response, session }: HttpContext) {
+    const updated = await db.transaction(async (trx) => {
+      const post = await Publication.query({ client: trx })
+        .where('id', params.id)
+        .forUpdate()
+        .first()
+      if (!post) {
+        return null
+      }
+
+      const firstPublish = post.status !== PUBLICATION_STATUS.PUBLISHED && post.publishedAt === null
+      const publishedAt = firstPublish ? DateTime.utc() : (post.publishedAt ?? DateTime.utc())
+
+      post.useTransaction(trx)
+      post.status = PUBLICATION_STATUS.PUBLISHED
+      post.publishedAt = publishedAt
+      await post.save()
+
+      if (firstPublish && post.mediaIds.length > 0) {
+        await trx
+          .from('media_catalog')
+          .whereIn('id', post.mediaIds)
+          .update({
+            last_used_at: publishedAt.toSQL(),
+            use_count: trx.raw('use_count + 1'),
+            updated_at: DateTime.utc().toSQL(),
+          })
+      }
+
+      return post
+    })
+
+    if (!updated) {
+      return response.notFound({ error: 'Publicación no encontrada' })
+    }
+
+    session.flash('success', 'Marcada como publicada y uso de fotos actualizado.')
+    return response.redirect().back()
+  }
+}
