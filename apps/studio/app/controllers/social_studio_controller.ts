@@ -4,7 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 import env from '#start/env'
 import Publication from '#models/publication'
 import { buildRenderedUrl, renderPublicationAsset } from '#services/renderer_client'
-import { validateSceneJson } from '#services/scene_validator'
+import { validateSceneJson } from '@itineriaplan/social-templates/validator'
 import {
   PUBLICATION_STATUS,
   PUBLICATION_STATUSES,
@@ -41,7 +41,7 @@ function applyDraftChanges(post: Publication, request: HttpContext['request']): 
     if (!validation.ok) {
       return validation.error
     }
-    post.sceneJson = validation.value
+    post.sceneJson = validation.value as unknown as Record<string, unknown>
   }
 
   if (typeof caption === 'string') {
@@ -139,7 +139,8 @@ export default class SocialStudioController {
 
     const draftError = applyDraftChanges(post, request)
     if (draftError) {
-      return response.unprocessableEntity({ error: draftError })
+      session.flash('error', draftError)
+      return response.redirect().back()
     }
 
     await post.save()
@@ -155,7 +156,8 @@ export default class SocialStudioController {
 
     const draftError = applyDraftChanges(post, request)
     if (draftError) {
-      return response.unprocessableEntity({ error: draftError })
+      session.flash('error', draftError)
+      return response.redirect().back()
     }
 
     await post.save()

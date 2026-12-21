@@ -49,7 +49,7 @@ export const SCENE_LIMITS = {
   MAX_TEXT_LENGTH: 500,
 }
 
-const INTERNAL_IMMICH_RE =
+export const INTERNAL_IMMICH_RE =
   /^\/api\/internal\/immich\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/(original|thumbnail)$/i
 
 const PRIVATE_HOST_RE =
@@ -67,9 +67,17 @@ const TOKEN_PROP_KEYS = [
   'borderColorToken',
   'fromToken',
   'toToken',
+  'markerColorToken',
 ]
 
-const DISALLOWED_RAW_COLOR_PROP_KEYS = ['color', 'backgroundColor', 'borderColor', 'from', 'to']
+const DISALLOWED_RAW_COLOR_PROP_KEYS = [
+  'color',
+  'backgroundColor',
+  'borderColor',
+  'from',
+  'to',
+  'markerColor',
+]
 
 function isFiniteNumber(v) {
   return typeof v === 'number' && Number.isFinite(v)
@@ -377,6 +385,12 @@ export function validateSceneJson(input) {
     }
 
     if (version === 2) {
+      if (
+        bg.type === 'media' &&
+        (typeof bg.imageUrl !== 'string' || !isAllowedSocialImageUrl(bg.imageUrl))
+      ) {
+        return { ok: false, error: `${sPath}.background.imageUrl is missing or disallowed` }
+      }
       if (
         scene.transition !== undefined &&
         (typeof scene.transition !== 'string' || !VALID_TRANSITIONS.has(scene.transition))

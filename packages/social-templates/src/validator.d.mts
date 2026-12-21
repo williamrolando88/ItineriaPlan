@@ -48,6 +48,8 @@ export type AnimationPreset = (typeof ANIMATION_PRESETS)[number]
 export declare const SCENE_TRANSITIONS: readonly ['cut', 'fade']
 export type SceneTransition = (typeof SCENE_TRANSITIONS)[number]
 
+export declare const INTERNAL_IMMICH_RE: RegExp
+
 export declare const SCENE_LIMITS: {
   readonly MAX_SCENES: 10
   readonly MAX_TOTAL_DURATION_SEC: 60
